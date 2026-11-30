@@ -13,7 +13,6 @@ public:
 	{
 		while (true)
 		{
-			std::cout << "Sandbox running!" << std::endl;
 			// Update and render logic here
 		}
 	}

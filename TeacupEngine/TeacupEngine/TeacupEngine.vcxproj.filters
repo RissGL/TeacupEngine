@@ -24,6 +24,9 @@
     <ClCompile Include="src\Core\Application.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
+    <ClCompile Include="src\Core\Log\Log.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\UI\TeacupEngineUI\TeacupEngineUI.h">
@@ -50,5 +53,22 @@
     <ClInclude Include="src\Core\EntryPoint.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="src\Core\Log\Log.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="vendor\spdlog\.clang-format" />
+    <None Include="vendor\spdlog\.clang-tidy" />
+    <None Include="vendor\spdlog\.git-blame-ignore-revs" />
+    <None Include="vendor\spdlog\.gitattributes" />
+    <None Include="vendor\spdlog\.gitignore" />
+    <None Include="vendor\spdlog\appveyor.yml" />
+    <None Include="vendor\spdlog\INSTALL" />
+    <None Include="vendor\spdlog\LICENSE" />
+    <None Include="vendor\spdlog\README.md" />
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="vendor\spdlog\CMakeLists.txt" />
   </ItemGroup>
 </Project>

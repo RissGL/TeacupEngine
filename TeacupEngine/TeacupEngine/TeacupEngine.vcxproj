@@ -103,6 +103,8 @@
       <PreprocessorDefinitions>TC_PLATFORM_WINDOWS;TC_BUILD_DLL;_WINDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalIncludeDirectories>$(SolutionDir)TeacupEngine\src;$(SolutionDir)TeacupEngine\vendor\spdlog\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -126,6 +128,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="src\Core\Application.cpp" />
+    <ClCompile Include="src\Core\Log\Log.cpp" />
     <ClCompile Include="src\UI\TeacupEngineUI\TeacupEngineUI.cpp" />
     <ClCompile Include="src\UI\TeacupEngineUI\UIEntity\Button.cpp" />
   </ItemGroup>
@@ -133,11 +136,26 @@
     <ClInclude Include="src\Core\Application.h" />
     <ClInclude Include="src\Core\Core.h" />
     <ClInclude Include="src\Core\EntryPoint.h" />
+    <ClInclude Include="src\Core\Log\Log.h" />
     <ClInclude Include="src\Teacup.h" />
     <ClInclude Include="src\TeaMath\vector2.h" />
     <ClInclude Include="src\UI\TeacupEngineUI\TeacupEngineUI.h" />
     <ClInclude Include="src\UI\TeacupEngineUI\UIEntity\TeaButton.h" />
     <ClInclude Include="src\UI\TeacupEngineUI\UIEntity\TeaEngineUIBase.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="vendor\spdlog\.clang-format" />
+    <None Include="vendor\spdlog\.clang-tidy" />
+    <None Include="vendor\spdlog\.git-blame-ignore-revs" />
+    <None Include="vendor\spdlog\.gitattributes" />
+    <None Include="vendor\spdlog\.gitignore" />
+    <None Include="vendor\spdlog\appveyor.yml" />
+    <None Include="vendor\spdlog\INSTALL" />
+    <None Include="vendor\spdlog\LICENSE" />
+    <None Include="vendor\spdlog\README.md" />
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="vendor\spdlog\CMakeLists.txt" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

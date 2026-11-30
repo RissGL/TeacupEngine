@@ -28,9 +28,9 @@ struct vector2
         y /=len;
         return *this;
     }
-    vector2 normalize(const vector2 &v) const
+    vector2 normalized() const
     {
-        vector2 ret(v);
+        vector2 ret(*this);
         ret.normalize();
         return ret;
     }
@@ -46,41 +46,70 @@ struct vector2
         return x*other.x+y*other.y;
 	}
 
+    float SqrMagnitude() const
+    {
+        return x*x+y*y;
+	}
+
+
     float x;
     float y;
 };
 
-vector2 operator+(const vector2& lhs, const vector2& rhs)
+inline vector2 operator+(const vector2& lhs, const vector2& rhs)
 {
     return vector2(lhs.x+rhs.x,lhs.y+rhs.y);
 }
 
-vector2 operator-(const vector2& lhs, const vector2& rhs)
+inline vector2 operator+=(vector2& lhs, const vector2& rhs)
+{
+    lhs.x+=rhs.x;
+    lhs.y+=rhs.y;
+    return lhs;
+}
+
+inline vector2 operator-=(vector2& lhs, const vector2& rhs)
+{
+    lhs.x-=rhs.x;
+    lhs.y-=rhs.y;
+    return lhs;
+}
+
+inline vector2 operator*=(vector2& lhs, float rhs)
+{
+    lhs.x*=rhs;
+    lhs.y*=rhs;
+    return lhs;
+}
+
+inline vector2 operator/=(vector2& lhs, float rhs)
+{
+    lhs.x/=rhs;
+    lhs.y/=rhs;
+    return lhs;
+}
+
+inline vector2 operator-(const vector2& lhs, const vector2& rhs)
 {
     return vector2(lhs.x-rhs.x,lhs.y-rhs.y);
 }
 
-vector2 operator*(const vector2& lhs, float rhs)
+inline vector2 operator*(const vector2& lhs, float rhs)
 {
     return vector2(lhs.x*rhs,lhs.y*rhs);
 }
 
-vector2 operator/(const vector2& lhs, float rhs)
+inline vector2 operator/(const vector2& lhs, float rhs)
 {
     return vector2(lhs.x/rhs,lhs.y/rhs);
 }
 
-vector2 operator*(float lhs, const vector2& rhs)
+inline  vector2 operator*(float lhs, const vector2& rhs)
 {
     return vector2(lhs*rhs.x,lhs*rhs.y);
 }
 
-vector2 operator/(float lhs, const vector2& rhs)
-{
-    return vector2(lhs/rhs.x,lhs/rhs.y);
-}
-
-float operator*(const vector2 lhs, const vector2 rhs)
+inline float operator*(const vector2 lhs, const vector2 rhs)
 {
 	return lhs.x * rhs.x + lhs.y * rhs.y;
 }
