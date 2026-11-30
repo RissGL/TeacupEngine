@@ -138,6 +138,7 @@
     <ClInclude Include="src\Core\EntryPoint.h" />
     <ClInclude Include="src\Core\Log\Log.h" />
     <ClInclude Include="src\Teacup.h" />
+    <ClInclude Include="src\TeaMath\matht.h" />
     <ClInclude Include="src\TeaMath\vector2.h" />
     <ClInclude Include="src\UI\TeacupEngineUI\TeacupEngineUI.h" />
     <ClInclude Include="src\UI\TeacupEngineUI\UIEntity\TeaButton.h" />

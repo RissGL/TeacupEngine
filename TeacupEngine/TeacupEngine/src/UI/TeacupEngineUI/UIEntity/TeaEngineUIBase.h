@@ -6,9 +6,9 @@
 #define TEACUPENGINE_ENGINEUIBASE_H
 
 
-namespace TeacupEngineUI
+namespace TeacupUI
 {
-    class TeaEngineUIBase
+    class TeacupUIBase
     {
     public:
         virtual void Show() const=0;
@@ -16,7 +16,7 @@ namespace TeacupEngineUI
         virtual void Update() const=0;
         virtual void Draw() const=0;
     private:
-        TeaEngineUIBase();
+        TeacupUIBase();
     };
 
 }

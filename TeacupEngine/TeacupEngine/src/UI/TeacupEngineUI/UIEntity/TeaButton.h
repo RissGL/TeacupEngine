@@ -9,7 +9,7 @@
 
 namespace TeaEngineUI
 {
-    class TeaButton: public TeacupEngineUI::TeaEngineUIBase
+    class TeaButton: public TeacupUI::TeacupUIBase
     {
 
 private:

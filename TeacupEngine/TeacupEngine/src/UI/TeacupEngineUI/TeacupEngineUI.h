@@ -5,8 +5,8 @@
 #ifndef TEACUPENGINE_TEACUPENGINEUI_H
 #define TEACUPENGINE_TEACUPENGINEUI_H
 
-namespace TeacupEngineUI {
-    class TeacupEngineUI {
+namespace TeacupUI {
+    class TeacupUI {
     };
 } // TeacupEngineUI
 

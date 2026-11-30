@@ -4,5 +4,5 @@
 
 #include "TeacupEngineUI.h"
 
-namespace TeacupEngineUI {
+namespace TeacupUI {
 } // TeacupEngineUI
