@@ -15,16 +15,4 @@ namespace Teacup
 		s_ClientLogger = spdlog::stdout_color_mt("APP");
 		s_ClientLogger->set_level(spdlog::level::trace);
 	}
-	void Log::Info(const char* message)
-	{
-		std::cout << "[INFO]: " << message << std::endl;
-	}
-	void Log::Warn(const char* message)
-	{
-		std::cout << "[WARN]: " << message << std::endl;
-	}
-	void Log::Error(const char* message)
-	{
-		std::cerr << "[ERROR]: " << message << std::endl;
-	}
 }

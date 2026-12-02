@@ -1,0 +1,7 @@
+.vs/
+bin/
+bin-int/
+x64/
+*.user
+*.suo
+*.ipch
