@@ -1,7 +1,6 @@
 #pragma once
-
+#include "Events/InputEvent.h"
 #include "Core.h"
-#include "Core/Events/Event.h"
 
 namespace Teacup
 {
@@ -12,6 +11,12 @@ namespace Teacup
 		virtual ~Application();
 
 		virtual void Run();
+
+	protected:
+		virtual void OnKeyPressed(KeyPressed) {}
+		virtual void OnMouseButtonPressed(MouseButtonPressed) {}
+		virtual void OnMouseButtonReleased(MouseButtonReleased) {}
+		virtual void OnMouseMoved(MouseMoved) {}
 	private:
 
 	};

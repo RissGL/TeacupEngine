@@ -65,6 +65,7 @@
     <ClInclude Include="src\UI\TeacupEngineUI\UIEntity\TeaEngineUIBase.h">
       <Filter>UI\TeacupEngineUI\UIEntity</Filter>
     </ClInclude>
+    <ClInclude Include="src\Core\Events\InputEvent.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Core\Application.cpp">
