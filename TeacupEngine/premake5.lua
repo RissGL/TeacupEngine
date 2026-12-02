@@ -27,7 +27,16 @@ project "TeacupEngine"
 
     includedirs {
         "TeacupEngine/src",
-        "TeacupEngine/vendor/spdlog/include"
+        "TeacupEngine/vendor/spdlog/include",
+        "TeacupEngine/vendor/SDL3/include"
+    }
+
+    libdirs {
+        "TeacupEngine/vendor/SDL3/lib/x64"
+    }
+
+    links {
+        "SDL3"
     }
 
     defines {
@@ -37,6 +46,10 @@ project "TeacupEngine"
 
     filter "system:windows"
         buildoptions { "/utf-8", "/MP" }
+
+       postbuildcommands {
+            'xcopy /Y /I "%{prj.location}/vendor/SDL3/SDL3.dll" "%{cfg.buildtarget.directory}"'
+        }
 
     filter "configurations:Debug"
         defines { "TC_DEBUG" }

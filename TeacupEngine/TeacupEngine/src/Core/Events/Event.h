@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include <ostream>
 #include "Base.h"
 #include <functional>
 
@@ -32,6 +33,7 @@ namespace Teacup
 
 	class Event
 	{
+	public:
 		virtual ~Event() = default;
 
 		bool Handled = false;
@@ -41,7 +43,7 @@ namespace Teacup
 		virtual int GetCategoryFlags() const = 0;
 		virtual std::string ToString() const { return GetName(); }
 
-		bool IsInCategory(EventCategory category)
+		bool IsInCategory(EventCategory category) const
 		{
 			return GetCategoryFlags() & category;
 		}
