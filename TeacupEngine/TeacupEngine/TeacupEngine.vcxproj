@@ -168,8 +168,8 @@
     <ClInclude Include="src\Core\Events\ApplicationEvent.h" />
     <ClInclude Include="src\Core\Events\Event.h" />
     <ClInclude Include="src\Core\Events\InputEvent.h" />
-    <ClInclude Include="src\Core\Events\KeyCode.h" />
-    <ClInclude Include="src\Core\Input\KeyCodes.h" />
+    <ClInclude Include="src\Core\Input\Input.h" />
+    <ClInclude Include="src\Core\Input\KeyCode.h" />
     <ClInclude Include="src\Core\Log\Log.h" />
     <ClInclude Include="src\TeaMath\matht.h" />
     <ClInclude Include="src\TeaMath\vector2.h" />
@@ -180,6 +180,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Core\Application.cpp" />
+    <ClCompile Include="src\Core\Input\Input.cpp" />
     <ClCompile Include="src\Core\Log\Log.cpp" />
     <ClCompile Include="src\UI\TeacupEngineUI\TeacupEngineUI.cpp" />
     <ClCompile Include="src\UI\TeacupEngineUI\UIEntity\Button.cpp" />

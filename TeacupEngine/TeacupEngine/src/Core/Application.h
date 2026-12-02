@@ -13,6 +13,7 @@ namespace Teacup
 		virtual void Run();
 
 	protected:
+		virtual void OnUpdate(float) {}
 		virtual void OnKeyPressed(KeyPressed) {}
 		virtual void OnMouseButtonPressed(MouseButtonPressed) {}
 		virtual void OnMouseButtonReleased(MouseButtonReleased) {}
@@ -21,6 +22,6 @@ namespace Teacup
 
 	};
 
-	//ÔÚ¿Í»§¶Ë¶¨ÒåÒ»¸öº¯ÊıÀ´´´½¨Ó¦ÓÃ³ÌĞòµÄÊµÀı
+	//åœ¨å®¢æˆ·ç«¯å®šä¹‰ä¸€ä¸ªå‡½æ•°æ¥åˆ›å»ºåº”ç”¨ç¨‹åºçš„å®ä¾‹
 	Application* CreateApplication();
 }

@@ -43,9 +43,6 @@
     <ClInclude Include="src\Core\Events\Event.h">
       <Filter>Core\Events</Filter>
     </ClInclude>
-    <ClInclude Include="src\Core\Input\KeyCodes.h">
-      <Filter>Core\Input</Filter>
-    </ClInclude>
     <ClInclude Include="src\Core\Log\Log.h">
       <Filter>Core\Log</Filter>
     </ClInclude>
@@ -66,10 +63,17 @@
       <Filter>UI\TeacupEngineUI\UIEntity</Filter>
     </ClInclude>
     <ClInclude Include="src\Core\Events\InputEvent.h" />
+    <ClInclude Include="src\Core\Input\Input.h">
+      <Filter>Core\Input</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Core\Input\KeyCode.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Core\Application.cpp">
       <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Core\Input\Input.cpp">
+      <Filter>Core\Input</Filter>
     </ClCompile>
     <ClCompile Include="src\Core\Log\Log.cpp">
       <Filter>Core\Log</Filter>

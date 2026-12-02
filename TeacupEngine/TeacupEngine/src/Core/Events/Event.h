@@ -19,9 +19,9 @@ namespace Teacup
 	{
 		None = 0,
 		EventCategoryApplication = Bit(0),
-		EventCategoryInput = Bit(1),
-		EventCategoryKeyboard = Bit(2),
-		EventCategoryMouse = Bit(3),
+		EventCategoryInput       = Bit(1),
+		EventCategoryKeyboard    = Bit(2),
+		EventCategoryMouse       = Bit(3),
 		EventCategoryMouseButton = Bit(4)
 	};
 

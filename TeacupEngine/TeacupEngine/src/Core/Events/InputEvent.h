@@ -1,5 +1,5 @@
 #pragma once
-#include "KeyCode.h"
+#include "Input/KeyCode.h"
 
 namespace Teacup
 {
