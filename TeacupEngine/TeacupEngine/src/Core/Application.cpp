@@ -1,5 +1,4 @@
 #include "Application.h"
-#include <iostream>
 #include "Core/Events/ApplicationEvent.h"
 #include "Core/Log/Log.h"
 #include <SDL3/SDL.h>
@@ -38,38 +37,31 @@ namespace Teacup
         auto previous = SDL_GetTicksNS();
         while (running)
         {
+            Input::BeginFrame();
+
             SDL_Event event{};
-            while (running && SDL_PollEvent(&event))
+            while (SDL_PollEvent(&event))
             {
                 switch (event.type)
                 {
-                case SDL_EVENT_QUIT:
-                case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
-                    running = false;
-                    break;
-                case SDL_EVENT_KEY_DOWN:
-                    if (event.key.scancode > SDL_SCANCODE_UNKNOWN &&
-                        event.key.scancode <= SDL_SCANCODE_ENDCALL) 
-                    {
-                        if (Input::GetKey(static_cast<KeyCode>(event.key.scancode)))
-                        {
-                            TC_CORE_INFO("KeyCode{0} is pressed!\n", static_cast<int>(event.key.scancode));
-                        }
-                        OnKeyPressed({ static_cast<KeyCode>(event.key.scancode), event.key.repeat });
-                    }
-                    break;
-                case SDL_EVENT_MOUSE_BUTTON_DOWN:
-                    if (event.button.button == SDL_BUTTON_LEFT)
-                        OnMouseButtonPressed({ MouseButton::Left });
-                    break;
-                case SDL_EVENT_MOUSE_MOTION:
-                    OnMouseMoved({ event.motion.x, event.motion.y });
-                    break;
+                    case SDL_EVENT_KEY_DOWN:
+                    case SDL_EVENT_KEY_UP:
+                        Input::HandleSDLEvent(event);
+                        break;
+
+                    case SDL_EVENT_QUIT:
+                    case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+                        // 通知 Application 结束主循环
+                        break;
                 }
             }
             if (!running)
                 break;
 
+            if (Input::GetKeyDown(KeyCode::Space))
+            {
+                TC_CORE_INFO("Press Space");
+            }
             const auto now = SDL_GetTicksNS();
             const auto dt = static_cast<float>((now - previous) / 1'000'000'000.0);
             previous = now;

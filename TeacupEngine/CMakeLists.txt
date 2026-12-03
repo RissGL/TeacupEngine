@@ -1,0 +1,59 @@
+cmake_minimum_required(VERSION 3.25)
+project(TeacupEngine LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+# Keep DLLs and the SandBox exe in the same directory.
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
+
+set(SPDLOG_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/TeacupEngine/vendor/spdlog/include")
+set(SDL3_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/TeacupEngine/vendor/SDL3")
+set(SDL3_DLL "${SDL3_ROOT}/lib/x64/SDL3.dll")
+
+file(GLOB_RECURSE ENGINE_SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/TeacupEngine/src/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/TeacupEngine/src/*.h"
+)
+
+add_library(TeacupEngine SHARED ${ENGINE_SOURCES})
+
+target_include_directories(TeacupEngine
+    PUBLIC
+        "${CMAKE_CURRENT_SOURCE_DIR}/TeacupEngine/src"
+        "${SPDLOG_INCLUDE_DIR}"
+    PRIVATE
+        "${SDL3_ROOT}/include"
+)
+
+target_compile_definitions(TeacupEngine
+    PUBLIC TC_PLATFORM_WINDOWS
+    PRIVATE TC_BUILD_DLL
+)
+
+target_link_directories(TeacupEngine PRIVATE "${SDL3_ROOT}/lib/x64")
+target_link_libraries(TeacupEngine PRIVATE SDL3)
+
+add_executable(SandBox
+    "${CMAKE_CURRENT_SOURCE_DIR}/SandBox/Sandbox.cpp"
+)
+
+target_compile_definitions(SandBox PRIVATE TC_PLATFORM_WINDOWS)
+target_link_libraries(SandBox PRIVATE TeacupEngine)
+
+if(MSVC)
+    target_compile_options(TeacupEngine PRIVATE /utf-8 /MP)
+    target_compile_options(SandBox PRIVATE /utf-8 /MP)
+endif()
+
+add_custom_command(TARGET SandBox POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${SDL3_DLL}"
+        "$<TARGET_FILE_DIR:SandBox>"
+    COMMENT "Copying SDL3.dll next to SandBox.exe"
+)
+
+set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT SandBox)

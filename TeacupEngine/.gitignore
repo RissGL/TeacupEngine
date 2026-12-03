@@ -1,7 +1,11 @@
 .vs/
+.clion/
+cmake-build-*/
+build-cmake-*/
 bin/
 bin-int/
 x64/
+compile_commands.json
 *.user
 *.suo
 *.ipch

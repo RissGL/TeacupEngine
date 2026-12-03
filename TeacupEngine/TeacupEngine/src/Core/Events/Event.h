@@ -1,8 +1,5 @@
 #pragma once
-#include <string>
-#include <ostream>
-#include "Base.h"
-#include <functional>
+#include "Tcpch.h"
 
 namespace Teacup
 {

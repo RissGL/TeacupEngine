@@ -1,0 +1,17 @@
+#pragma once
+
+#include <sstream>
+#include <string>
+#include <vector>
+#include <algorithm>
+#include <functional>
+
+#include <memory>
+
+#include "Core/Log/Log.h"
+#include "Core/Core.h"
+#include  "Base.h"
+
+#ifdef TC_PLATFORM_WINDOWS
+#include <windows.h>
+#endif

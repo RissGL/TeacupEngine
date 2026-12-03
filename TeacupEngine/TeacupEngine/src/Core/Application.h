@@ -1,6 +1,6 @@
 #pragma once
+#include "Tcpch.h"
 #include "Events/InputEvent.h"
-#include "Core.h"
 
 namespace Teacup
 {
