@@ -20,13 +20,14 @@ namespace Teacup
         int GetWidth() const override;
         int GetHeight() const override;
 
+        void OnUpdate() override;
         void SetEventCallback(EventCallbackFun fun) override { m_WindowData.eventCallback = fun; };
         void SetVSync(bool enabled) override;
         bool IsVSync() const override;
 
         virtual void* GetNativeWindow() const {return m_Window;};
     protected:
-        virtual void Init();
+        virtual void Init(const WindowProps& props);
         virtual void Shutdown();
 
     private:

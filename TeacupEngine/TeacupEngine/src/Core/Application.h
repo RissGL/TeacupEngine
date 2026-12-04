@@ -1,6 +1,7 @@
 #pragma once
 #include "Tcpch.h"
 #include "Events/InputEvent.h"
+#include "Window/Window.h"
 
 namespace Teacup
 {
@@ -19,7 +20,8 @@ namespace Teacup
 		virtual void OnMouseButtonReleased(MouseButtonReleased) {}
 		virtual void OnMouseMoved(MouseMoved) {}
 	private:
-
+		WindowProps	m_WindowProps;
+		UniPtr<Window> m_Window;
 	};
 
 	//在客户端定义一个函数来创建应用程序的实例

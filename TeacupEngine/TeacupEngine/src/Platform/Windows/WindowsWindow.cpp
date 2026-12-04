@@ -3,13 +3,16 @@
 //
 
 #include "WindowsWindow.h"
+#include <SDL3/SDL_render.h>
+#include <stdexcept>
 
 namespace Teacup
 {
-    WindowsWindow::WindowsWindow(const Teacup::WindowProps &props)
+    WindowsWindow::WindowsWindow(const Teacup::WindowProps& props)
         :m_Window(SDL_CreateWindow(props.title.c_str(),props.width,props.height,0))
     {
-        
+        TC_ASSERT_MSG(m_Window==nullptr,"Window Creation");
+        Init(props);
     }
 
     WindowsWindow::~WindowsWindow()
@@ -27,9 +30,15 @@ namespace Teacup
         return m_WindowData.height;
     }
 
+    void WindowsWindow::OnUpdate()
+    {
+        TC_INFO("Window Update Event");
+    }
+
     void WindowsWindow::SetVSync(bool enabled)
     {
-        m_WindowData.vsync = enabled;
+        /*m_WindowData.vsync = enabled;
+            SDL_SetRenderVSync(enabled ? SDL_TRUE : SDL_FALSE);*/
     }
 
     bool WindowsWindow::IsVSync() const
@@ -37,8 +46,13 @@ namespace Teacup
         return m_WindowData.vsync;
     }
 
-    void WindowsWindow::Init()
+    void WindowsWindow::Init(const WindowProps& props)
     {
+        m_WindowData.title = props.title;
+        m_WindowData.width = props.width;
+        m_WindowData.height = props.height;
+
+        TC_CORE_INFO("Creating window {0} ({1}, {2})", props.title, props.width, props.height);
     }
 
     void WindowsWindow::Shutdown()

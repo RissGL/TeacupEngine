@@ -20,7 +20,9 @@ file(GLOB_RECURSE ENGINE_SOURCES CONFIGURE_DEPENDS
 )
 
 add_library(TeacupEngine SHARED ${ENGINE_SOURCES}
-        TeacupEngine/src/Core/Assert.h)
+        TeacupEngine/src/Core/Debug/Assert.h
+        TeacupEngine/src/Core/Time/TeaTime.cpp
+        TeacupEngine/src/Core/Time/TeaTime.h)
 
 target_include_directories(TeacupEngine
     PUBLIC
@@ -32,6 +34,7 @@ target_include_directories(TeacupEngine
 
 target_compile_definitions(TeacupEngine
     PUBLIC TC_PLATFORM_WINDOWS
+        $<$<CONFIG:Debug>:TC_DEBUG>
     PRIVATE TC_BUILD_DLL
 )
 

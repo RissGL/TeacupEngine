@@ -25,6 +25,7 @@ namespace Teacup
 
         using EventCallbackFun = std::function<void(Event&)>;
 
+        virtual void OnUpdate()=0;
         virtual int GetWidth() const=0;
         virtual int GetHeight() const=0;
 
@@ -32,10 +33,9 @@ namespace Teacup
         virtual void SetVSync(bool enabled)=0;
         virtual bool IsVSync() const=0;
 
-        static UniPtr<Window> CreateTeaWindow(const WindowProps& props=WindowProps());
+        static UniPtr<Window> CreateTeaWindow(const WindowProps& props);
 
         protected:
-        virtual void Init()=0;
         virtual void Shutdown()=0;
 
     };
