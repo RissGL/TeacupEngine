@@ -19,7 +19,8 @@ file(GLOB_RECURSE ENGINE_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/TeacupEngine/src/*.h"
 )
 
-add_library(TeacupEngine SHARED ${ENGINE_SOURCES})
+add_library(TeacupEngine SHARED ${ENGINE_SOURCES}
+        TeacupEngine/src/Core/Assert.h)
 
 target_include_directories(TeacupEngine
     PUBLIC
