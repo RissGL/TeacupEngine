@@ -1,4 +1,4 @@
-﻿//
+//
 // Created by 30205 on 2026/12/4.
 //
 
@@ -6,6 +6,9 @@
 #define TEACUPENGINE_WINDOW_H
 #include "Tcpch.h"
 #include "Core/Events/Event.h"
+#include <SDL3/SDL.h>
+
+#include "SDL3/SDL_events.h"
 
 namespace Teacup
 {
@@ -35,6 +38,7 @@ namespace Teacup
 
         static UniPtr<Window> CreateTeaWindow(const WindowProps& props);
 
+        virtual void HandleSDLWindowEvent(const SDL_Event &event)=0;
         protected:
         virtual void Shutdown()=0;
 

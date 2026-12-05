@@ -3,6 +3,7 @@
 //
 
 #include "WindowsWindow.h"
+#include "Core/Events/ApplicationEvent.h"
 #include <SDL3/SDL_render.h>
 #include <stdexcept>
 
@@ -57,5 +58,34 @@ namespace Teacup
 
     void WindowsWindow::Shutdown()
     {
+        SDL_DestroyWindow(m_Window);
+    }
+
+    void WindowsWindow::HandleSDLWindowEvent(const SDL_Event &event)
+    {
+        if (!m_Window || event.window.windowID != SDL_GetWindowID(m_Window))
+            return;
+
+        switch (event.type)
+        {
+            case SDL_EVENT_WINDOW_RESIZED:
+            {
+                m_WindowData.width = event.window.data1;
+                m_WindowData.height = event.window.data2;
+
+                WindowResizeEvent resizeE(m_WindowData.width,m_WindowData.height);
+                if (m_WindowData.eventCallback)
+                    m_WindowData.eventCallback(resizeE);
+                break;
+            }
+            case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+            {
+                WindowCloseEvent closeEvent;
+                if (m_WindowData.eventCallback)
+                    m_WindowData.eventCallback(closeEvent);
+
+                break;
+            }
+        };
     }
 }

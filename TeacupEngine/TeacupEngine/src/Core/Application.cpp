@@ -15,6 +15,8 @@ namespace Teacup
 	    : m_WindowProps{1920, 1080, "Teacup Engine"}
 	{
 	    m_Window=Window::CreateTeaWindow(m_WindowProps);
+
+
 	}
 	Application::~Application()
 	{
@@ -38,18 +40,7 @@ namespace Teacup
             SDL_Event event{};
             while (running && SDL_PollEvent(&event))
             {
-                switch (event.type)
-                {
-                    case SDL_EVENT_KEY_DOWN:
-                    case SDL_EVENT_KEY_UP:
-                        Input::HandleSDLEvent(event);
-                        break;
-
-                    case SDL_EVENT_QUIT:
-                    case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
-                        running = false;
-                        break;
-                }
+            	running = HandleSDLEvent(event);
             }
             if (!running)
                 break;
@@ -68,4 +59,28 @@ namespace Teacup
         m_Window.reset();
         SDL_Quit();
 	}
+
+    inline bool Application::HandleSDLEvent(const SDL_Event &event)
+    {
+	    switch (event.type)
+	    {
+	        case SDL_EVENT_KEY_DOWN:
+	    	case SDL_EVENT_KEY_UP:
+	    	case SDL_EVENT_MOUSE_BUTTON_DOWN:
+	    	case SDL_EVENT_MOUSE_BUTTON_UP:
+	    	case SDL_EVENT_MOUSE_MOTION:
+	    	case SDL_EVENT_MOUSE_WHEEL:
+	            Input::HandleSDLEvent(event);
+	            break;
+
+	    	case SDL_EVENT_QUIT:
+	    		return false;
+	    		break;
+	    	case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+	    	case SDL_EVENT_WINDOW_RESIZED:
+	    		m_Window->HandleSDLWindowEvent(event);
+	            break;
+	    }
+		return true;
+    }
 }

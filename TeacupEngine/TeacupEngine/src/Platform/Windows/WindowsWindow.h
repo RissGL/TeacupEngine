@@ -26,9 +26,11 @@ namespace Teacup
         bool IsVSync() const override;
 
         virtual void* GetNativeWindow() const {return m_Window;};
+        virtual void HandleSDLWindowEvent(const SDL_Event &event) override;
     protected:
         virtual void Init(const WindowProps& props);
-        virtual void Shutdown();
+
+        virtual void Shutdown() override;
 
     private:
 

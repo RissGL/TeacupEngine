@@ -1,6 +1,7 @@
 #pragma once
 #include "Tcpch.h"
-#include "Events/InputEvent.h"
+#include "Events/InputStruct.h"
+#include "SDL3/SDL_events.h"
 #include "Window/Window.h"
 
 namespace Teacup
@@ -15,11 +16,12 @@ namespace Teacup
 
 	protected:
 		virtual void OnUpdate(float) {}
-		virtual void OnKeyPressed(KeyPressed) {}
+		/*virtual void OnKeyPressed(KeyPressed) {}
 		virtual void OnMouseButtonPressed(MouseButtonPressed) {}
 		virtual void OnMouseButtonReleased(MouseButtonReleased) {}
-		virtual void OnMouseMoved(MouseMoved) {}
+		virtual void OnMouseMoved(MouseMoved) {}*/
 	private:
+		virtual bool HandleSDLEvent(const SDL_Event &event);
 		WindowProps	m_WindowProps;
 		UniPtr<Window> m_Window;
 	};

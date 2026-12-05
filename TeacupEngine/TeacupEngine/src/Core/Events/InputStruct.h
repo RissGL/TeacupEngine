@@ -1,23 +1,17 @@
 #pragma once
 #include "Input/KeyCode.h"
+#include "Input/MouseCode.h"
 
 namespace Teacup
 {
-    enum class MouseButton 
-    {
-        Left=      1,
-		Middle =   2,
-		Right =    3,
-    };
-
     struct KeyPressed { KeyCode key; bool repeat; };
     struct MouseButtonPressed 
     {
-		MouseButton button; float x; float y;
+		MouseCode button; float x; float y;
     };
     struct  MouseButtonReleased
     {
-		MouseButton button; float x; float y;
+		MouseCode button; float x; float y;
     };
     struct MouseMoved { float x; float y; };
 

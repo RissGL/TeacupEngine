@@ -22,7 +22,10 @@ file(GLOB_RECURSE ENGINE_SOURCES CONFIGURE_DEPENDS
 add_library(TeacupEngine SHARED ${ENGINE_SOURCES}
         TeacupEngine/src/Core/Debug/Assert.h
         TeacupEngine/src/Core/Time/TeaTime.cpp
-        TeacupEngine/src/Core/Time/TeaTime.h)
+        TeacupEngine/src/Core/Time/TeaTime.h
+        TeacupEngine/src/Core/Events/KeyEvent.h
+        TeacupEngine/src/Core/Events/MouseEvent.h
+        TeacupEngine/src/Core/Input/MouseCode.h)
 
 target_include_directories(TeacupEngine
     PUBLIC

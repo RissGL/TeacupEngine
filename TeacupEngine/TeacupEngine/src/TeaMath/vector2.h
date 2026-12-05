@@ -1,4 +1,4 @@
-﻿//
+//
 // Created by 30205 on 2026/11/30.
 //
 
@@ -9,6 +9,11 @@
 
 namespace Teacup
 {
+    struct vector2;
+
+    inline vector2 operator+(const vector2& lhs, const vector2& rhs);
+    inline vector2 operator*(float lhs, const vector2& rhs);
+
     struct vector2
     {
     public:
