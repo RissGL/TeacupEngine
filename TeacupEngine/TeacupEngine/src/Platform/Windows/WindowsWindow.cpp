@@ -10,7 +10,7 @@
 namespace Teacup
 {
     WindowsWindow::WindowsWindow(const Teacup::WindowProps& props)
-        :m_Window(SDL_CreateWindow(props.title.c_str(),props.width,props.height,0))
+        :m_Window(SDL_CreateWindow(props.title.c_str(),props.width,props.height,SDL_WINDOW_RESIZABLE))
     {
         TC_ASSERT_MSG(m_Window==nullptr,"Window Creation");
         Init(props);

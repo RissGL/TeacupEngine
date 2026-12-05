@@ -10,17 +10,17 @@ namespace Teacup
 		static constexpr float Rad2Deg = 180.0f / PI;
 
 		template<typename T>
-		static T& Max(const T& a, const T& b) {	return a > b ? a : b;}
+		static T Max(const T& a, const T& b) {	return a > b ? a : b;}
 		template<typename T>
-		static T& Min(const T& a, const T& b) { return a > b ? b : a; }
+		static T Min(const T& a, const T& b) { return a > b ? b : a; }
 		template<typename T>
-		static T& Abs(const T& a) { return a < 0 ? -a : a; }
+		static T Abs(const T& a) { return a < 0 ? -a : a; }
 		template<typename T>
-		static T& Mod(const T& a, const T& b) { return a - b * std::floor(a / b); }
+		static T Mod(const T& a, const T& b) { return a - b * std::floor(a / b); }
 		template<typename T>
-		static T& Clamp(const T& value, const T& min, const T& max) { return Max(min,Min(max,value)); }
+		static T Clamp(const T& value, const T& min, const T& max) { return Max(min,Min(max,value)); }
 		template<typename T>
-		static T& Lerp(const T& a, const T& b, float t) { return a + (b - a) * t; }
+		static T Lerp(const T& a, const T& b, float t) { return a + (b - a) * t; }
 		static float Pow(float base, float exponent) { return std::pow(base, exponent); }
 		static float Exp(float exponent) { return std::exp(exponent); }
 		static float Sqrt(float value) { return std::sqrt(value); }

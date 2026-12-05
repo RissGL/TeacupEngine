@@ -14,9 +14,7 @@ namespace Teacup
 	Application::Application()
 	    : m_WindowProps{1920, 1080, "Teacup Engine"}
 	{
-	    m_Window=Window::CreateTeaWindow(m_WindowProps);
-
-
+		m_Running = true;
 	}
 	Application::~Application()
 	{
@@ -30,19 +28,23 @@ namespace Teacup
             return;
         }
 
-        bool running = true;
+		m_Window=Window::CreateTeaWindow(m_WindowProps);
+		m_Window->SetEventCallback([this](Event& event) {
+		if (event.GetEventType() == EventType::WindowClose)
+			m_Running = false;});
+
         auto previous = SDL_GetTicksNS();
-        while (running)
+        while (m_Running)
         {
             TeaTime::OnUpdate();
             Input::BeginFrame();
 
             SDL_Event event{};
-            while (running && SDL_PollEvent(&event))
+            while (m_Running && SDL_PollEvent(&event))
             {
-            	running = HandleSDLEvent(event);
+            	HandleSDLEvent(event);
             }
-            if (!running)
+            if (!m_Running)
                 break;
 
             if (Input::GetKeyDown(KeyCode::Space))
@@ -60,7 +62,11 @@ namespace Teacup
         SDL_Quit();
 	}
 
-    inline bool Application::HandleSDLEvent(const SDL_Event &event)
+    void Application::OnUpdate(float)
+    {
+    }
+
+    inline void Application::HandleSDLEvent(const SDL_Event &event)
     {
 	    switch (event.type)
 	    {
@@ -74,13 +80,12 @@ namespace Teacup
 	            break;
 
 	    	case SDL_EVENT_QUIT:
-	    		return false;
+	    		m_Running = false;
 	    		break;
 	    	case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
 	    	case SDL_EVENT_WINDOW_RESIZED:
 	    		m_Window->HandleSDLWindowEvent(event);
 	            break;
 	    }
-		return true;
     }
 }
