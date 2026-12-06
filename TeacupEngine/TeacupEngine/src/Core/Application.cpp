@@ -8,6 +8,7 @@
 #define SDL_MAIN_HANDLED
 #include <SDL3/SDL_main.h>
 #include "Layer/TestLayer.h"
+#include "Platform/Vulkan/VulkanContext.h"
 
 namespace Teacup
 {
@@ -16,10 +17,12 @@ namespace Teacup
 	{
 		m_Running = true;
 		m_LayerStack=new LayerStack();
+		m_VulkanContext=new VulkanContext();
 	}
 	Application::~Application()
 	{
 		delete m_LayerStack;
+		delete m_VulkanContext;
 	}
     void Application::Run()
 	{
@@ -35,6 +38,7 @@ namespace Teacup
 		if (event.GetEventType() == EventType::WindowClose)
 			m_Running = false;});
 
+		m_VulkanContext->Init(m_Window->GetSDLWindow());
         while (m_Running)
         {
             TeaTime::OnUpdate();
@@ -79,7 +83,7 @@ namespace Teacup
 		return stored;
     }
 
-    bool Application::RemoveLayer(Layer &layer) noexcept
+    bool Application::RemoveLayer(Layer &layer)
     {
 		return m_LayerStack->RemoveLayer(layer);
     }

@@ -46,7 +46,7 @@ namespace Teacup
 #define TC_ASSERT(condition)\
     do{ if ((condition)) { Teacup::ReportAssertionFailure(#condition,__FILE__,__LINE__) ;} }while(0)
 #define TC_ASSERT_MSG(condition,msg)\
-    do{ if ((condition)) { Teacup::ReportAssertionFailureMSG(#condition,__FILE__,__LINE__,msg) ;} }while(0)
+    do{ if ((condition)) { Teacup::ReportAssertionFailureMSG(#condition,__FILE__,__LINE__,msg) ;} }while(0);
 #else
 #define TC_ASSERT(condition) ((void)0)
 #define TC_ASSERT_MSG(condition,msg) ((void)0)

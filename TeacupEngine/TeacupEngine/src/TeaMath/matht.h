@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include <cmath>
 
 namespace Teacup
@@ -29,11 +29,11 @@ namespace Teacup
 		static float Round(float value) { return std::round(value); }
 		static float Ceil(float value) { return std::ceil(value); }
 		static float Floor(float value) { return std::floor(value); }
-		/// <summary>ÏòÉÏÈ¡Õû</summary>
+		/// <summary>å‘ä¸Šå–æ•´</summary>
 		static int CeilToInt(float value) { return (int)std::ceil(value); }
-		/// <summary>ÏòÏÂÈ¡Õû</summary>
+		/// <summary>å‘ä¸‹å–æ•´</summary>
 		static int FloorToInt(float value) { return (int)std::floor(value); }
-		/// <summary>ËÄÉáÎåÈë</summary>
+		/// <summary>å››èˆäº”å…¥</summary>
 		static int RoundToInt(float value) { return (int)std::round(value); }
 		static float DeltaAngle(float current, float target)
 		{
@@ -44,6 +44,6 @@ namespace Teacup
 		}
 		static float LerpAngle(float a, float b, float t) { float delta = DeltaAngle(a, b); return a + delta * t; }
 		template<typename T>
-		static T& LerpAngle(const T& a, const T& b, float t) { return a + (b - a) * t; }
+		static T LerpAngle(const T& a, const T& b, float t) { return a + (b - a) * t; }
 	};
 }

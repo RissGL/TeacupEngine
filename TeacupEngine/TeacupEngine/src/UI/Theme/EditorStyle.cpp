@@ -1,4 +1,4 @@
-﻿//
+//
 // Created by 30205 on 2026/12/6.
 //
 
@@ -38,7 +38,8 @@ namespace Teacup
 	style.GrabRounding = 20.0f;
 	style.TabRounding = 0.0f;
 	style.TabBorderSize = 0.0f;
-	style.TabMinWidthForCloseButton = 0.0f;
+	style.TabCloseButtonMinWidthSelected = 0.0f;
+	style.TabCloseButtonMinWidthUnselected = 0.0f;
 	style.ColorButtonPosition = ImGuiDir_Right;
 	style.ButtonTextAlign = ImVec2(0.5f, 0.5f);
 	style.SelectableTextAlign = ImVec2(0.0f, 0.0f);
@@ -78,9 +79,9 @@ namespace Teacup
 	style.Colors[ImGuiCol_ResizeGripActive] = ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
 	style.Colors[ImGuiCol_Tab] = ImVec4(0.078431375f, 0.08627451f, 0.101960786f, 1.0f);
 	style.Colors[ImGuiCol_TabHovered] = ImVec4(0.11764706f, 0.13333334f, 0.14901961f, 1.0f);
-	style.Colors[ImGuiCol_TabActive] = ImVec4(0.11764706f, 0.13333334f, 0.14901961f, 1.0f);
-	style.Colors[ImGuiCol_TabUnfocused] = ImVec4(0.078431375f, 0.08627451f, 0.101960786f, 1.0f);
-	style.Colors[ImGuiCol_TabUnfocusedActive] = ImVec4(0.1254902f, 0.27450982f, 0.57254905f, 1.0f);
+	style.Colors[ImGuiCol_TabSelected] = ImVec4(0.11764706f, 0.13333334f, 0.14901961f, 1.0f);
+	style.Colors[ImGuiCol_TabDimmed] = ImVec4(0.078431375f, 0.08627451f, 0.101960786f, 1.0f);
+	style.Colors[ImGuiCol_TabDimmedSelected] = ImVec4(0.1254902f, 0.27450982f, 0.57254905f, 1.0f);
 	style.Colors[ImGuiCol_PlotLines] = ImVec4(0.52156866f, 0.6f, 0.7019608f, 1.0f);
 	style.Colors[ImGuiCol_PlotLinesHovered] = ImVec4(0.039215688f, 0.98039216f, 0.98039216f, 1.0f);
 	style.Colors[ImGuiCol_PlotHistogram] = ImVec4(0.88235295f, 0.79607844f, 0.56078434f, 1.0f);

@@ -6,10 +6,9 @@
 #define TEACUPENGINE_WINDOW_H
 #include "Tcpch.h"
 #include "Core/Events/Event.h"
-//#include <SDL3/SDL.h>
-//#include "SDL3/SDL_events.h"
 
 union SDL_Event;
+struct SDL_Window;
 
 namespace Teacup
 {
@@ -24,7 +23,6 @@ namespace Teacup
 
     class Window
     {
-
         public:
         virtual ~Window()=default;
 
@@ -41,6 +39,7 @@ namespace Teacup
         static UniPtr<Window> CreateTeaWindow(const WindowProps& props);
 
         virtual void HandleSDLWindowEvent(const SDL_Event &event)=0;
+        virtual SDL_Window*GetSDLWindow()const=0;
         protected:
         virtual void Shutdown()=0;
 

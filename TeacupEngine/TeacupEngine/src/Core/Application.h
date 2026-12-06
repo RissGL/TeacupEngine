@@ -8,6 +8,7 @@
 union SDL_Event;
 namespace Teacup
 {
+	class VulkanContext;
 	class TC_API Application
 	{
 	public:
@@ -27,6 +28,7 @@ namespace Teacup
 		WindowProps	m_WindowProps;
 		UniPtr<Window> m_Window;
 		LayerStack *m_LayerStack;
+		VulkanContext *m_VulkanContext;
 
 		bool m_Running;
 	};

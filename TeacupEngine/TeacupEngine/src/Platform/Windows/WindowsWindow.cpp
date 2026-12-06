@@ -1,4 +1,4 @@
-﻿//
+//
 // Created by 30205 on 2026/12/4.
 //
 
@@ -10,8 +10,9 @@
 namespace Teacup
 {
     WindowsWindow::WindowsWindow(const Teacup::WindowProps& props)
-        :m_Window(SDL_CreateWindow(props.title.c_str(),props.width,props.height,SDL_WINDOW_RESIZABLE))
     {
+        SDL_WindowFlags window_flags = SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
+        m_Window = SDL_CreateWindow(props.title.c_str(),props.width,props.height,window_flags);
         TC_ASSERT_MSG(m_Window==nullptr,"Window Creation");
         Init(props);
     }
