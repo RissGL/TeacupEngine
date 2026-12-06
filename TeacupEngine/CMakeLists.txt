@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.25)
 project(TeacupEngine LANGUAGES CXX)
 
+find_package(Vulkan REQUIRED)
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -13,6 +15,37 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
 set(SPDLOG_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/TeacupEngine/vendor/spdlog/include")
 set(SDL3_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/TeacupEngine/vendor/SDL3")
 set(SDL3_DLL "${SDL3_ROOT}/lib/x64/SDL3.dll")
+set(IMGUI_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/TeacupEngine/vendor/imgui/imgui-1.93.1")
+
+add_library(SDL3::SDL3 SHARED IMPORTED)
+set_target_properties(SDL3::SDL3 PROPERTIES
+    IMPORTED_LOCATION "${SDL3_ROOT}/lib/x64/SDL3.dll"
+    IMPORTED_IMPLIB "${SDL3_ROOT}/lib/x64/SDL3.lib"
+    INTERFACE_INCLUDE_DIRECTORIES "${SDL3_ROOT}/include"
+)
+
+add_library(imgui STATIC
+    "${IMGUI_ROOT}/imgui.cpp"
+    "${IMGUI_ROOT}/imgui_demo.cpp"
+    "${IMGUI_ROOT}/imgui_draw.cpp"
+    "${IMGUI_ROOT}/imgui_tables.cpp"
+    "${IMGUI_ROOT}/imgui_widgets.cpp"
+    "${IMGUI_ROOT}/backends/imgui_impl_sdl3.cpp"
+    "${IMGUI_ROOT}/backends/imgui_impl_sdlrenderer3.cpp"
+    "${IMGUI_ROOT}/backends/imgui_impl_vulkan.cpp"
+)
+
+target_include_directories(imgui PUBLIC
+    "${IMGUI_ROOT}"
+    "${IMGUI_ROOT}/backends"
+)
+
+target_compile_features(imgui PUBLIC cxx_std_17)
+target_link_libraries(imgui PUBLIC SDL3::SDL3 Vulkan::Vulkan)
+
+if(MSVC)
+    target_compile_options(imgui PRIVATE /utf-8)
+endif()
 
 file(GLOB_RECURSE ENGINE_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/TeacupEngine/src/*.cpp"
@@ -29,7 +62,9 @@ add_library(TeacupEngine SHARED ${ENGINE_SOURCES}
         TeacupEngine/src/Core/Layer/Layer.h
         TeacupEngine/src/Core/Layer/LayerStack.cpp
         TeacupEngine/src/Core/Layer/LayerStack.h
-        TeacupEngine/src/Core/Layer/TestLayer.h)
+        TeacupEngine/src/Core/Layer/TestLayer.h
+        TeacupEngine/src/UI/Theme/EditorStyle.cpp
+        TeacupEngine/src/UI/Theme/EditorStyle.h)
 
 target_include_directories(TeacupEngine
     PUBLIC
@@ -45,8 +80,7 @@ target_compile_definitions(TeacupEngine
     PRIVATE TC_BUILD_DLL
 )
 
-target_link_directories(TeacupEngine PRIVATE "${SDL3_ROOT}/lib/x64")
-target_link_libraries(TeacupEngine PRIVATE SDL3)
+target_link_libraries(TeacupEngine PRIVATE SDL3::SDL3 imgui)
 
 add_executable(SandBox
     "${CMAKE_CURRENT_SOURCE_DIR}/SandBox/Sandbox.cpp"

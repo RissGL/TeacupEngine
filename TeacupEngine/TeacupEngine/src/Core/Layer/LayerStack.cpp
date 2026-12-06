@@ -14,22 +14,11 @@ namespace Teacup
 
     Layer &LayerStack::PushLayer(UniPtr<Layer> layer, bool isOverlay)
     {
-        if (!layer) TC_CORE_ERROR("layer is null");
+        TC_ASSERT_MSG(!layer, "Layer is Empty");
 
         auto position=isOverlay?m_Layers.end():m_Layers.begin()+m_LayerInsertIndex;
         auto it=m_Layers.insert(position,std::move(layer));
         if (!isOverlay) m_LayerInsertIndex++;
-        try
-        {
-            (*it)->OnAttach();
-        }
-        catch (...)
-        {
-            m_Layers.erase(it);
-            if (!isOverlay)
-                --m_LayerInsertIndex;
-            throw;
-        }
 
         return **it;
     }

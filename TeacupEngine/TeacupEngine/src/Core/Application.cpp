@@ -66,12 +66,17 @@ namespace Teacup
 
     Layer& Application::PushLayer(UniPtr<Layer> layer)
     {
-		return m_LayerStack->PushLayer(std::move(layer));
+		Layer& stored = m_LayerStack->PushLayer(std::move(layer));
+		stored.OnAttach();
+
+		return stored;
     }
 
     Layer &Application::PushOverlay(UniPtr<Layer> overlay)
     {
-		return  m_LayerStack->PushLayer(std::move(overlay),true);
+		Layer& stored = m_LayerStack->PushLayer(std::move(overlay),true);
+		stored.OnAttach();
+		return stored;
     }
 
     bool Application::RemoveLayer(Layer &layer) noexcept
