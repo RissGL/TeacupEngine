@@ -12,6 +12,7 @@
 #include "Core/Core.h"
 #include  "Base.h"
 #include "Core/Debug/Assert.h"
+#include "Core/Time/TeaTime.h"
 
 #ifdef TC_PLATFORM_WINDOWS
 #include <windows.h>

@@ -7,7 +7,7 @@
 #include <stdexcept>
 #define SDL_MAIN_HANDLED
 #include <SDL3/SDL_main.h>
-
+#include "Layer/TestLayer.h"
 
 namespace Teacup
 {
@@ -15,9 +15,11 @@ namespace Teacup
 	    : m_WindowProps{1920, 1080, "Teacup Engine"}
 	{
 		m_Running = true;
+		m_LayerStack=new LayerStack();
 	}
 	Application::~Application()
 	{
+		delete m_LayerStack;
 	}
     void Application::Run()
 	{
@@ -33,7 +35,6 @@ namespace Teacup
 		if (event.GetEventType() == EventType::WindowClose)
 			m_Running = false;});
 
-        auto previous = SDL_GetTicksNS();
         while (m_Running)
         {
             TeaTime::OnUpdate();
@@ -51,10 +52,7 @@ namespace Teacup
             {
                 TC_CORE_INFO("Running TeaTime:{0}",TeaTime::MsToHourMinSS(TeaTime::GetTime()).ToString());
             }
-            const auto now = SDL_GetTicksNS();
-            const auto dt = static_cast<float>((now - previous) / 1'000'000'000.0);
-            previous = now;
-            OnUpdate(dt);
+            OnUpdate(TeaTime::GetDeltaTime());
             SDL_Delay(1);
         }
 
@@ -65,6 +63,22 @@ namespace Teacup
     void Application::OnUpdate(float)
     {
     }
+
+    Layer& Application::PushLayer(UniPtr<Layer> layer)
+    {
+		return m_LayerStack->PushLayer(std::move(layer));
+    }
+
+    Layer &Application::PushOverlay(UniPtr<Layer> overlay)
+    {
+		return  m_LayerStack->PushLayer(std::move(overlay),true);
+    }
+
+    bool Application::RemoveLayer(Layer &layer) noexcept
+    {
+		return m_LayerStack->RemoveLayer(layer);
+    }
+
 
     inline void Application::HandleSDLEvent(const SDL_Event &event)
     {

@@ -3,7 +3,7 @@
 #include "Events/InputStruct.h"
 //#include "SDL3/SDL_events.h"
 #include "Window/Window.h"
-
+#include "Layer/LayerStack.h"
 
 union SDL_Event;
 namespace Teacup
@@ -18,14 +18,16 @@ namespace Teacup
 
 	protected:
 		virtual void OnUpdate(float) ;
-		/*virtual void OnKeyPressed(KeyPressed) {}
-		virtual void OnMouseButtonPressed(MouseButtonPressed) {}
-		virtual void OnMouseButtonReleased(MouseButtonReleased) {}
-		virtual void OnMouseMoved(MouseMoved) {}*/
-	private:
+		virtual Layer &PushLayer(UniPtr<Layer> layer);
+		virtual Layer &PushOverlay(UniPtr<Layer> overlay);
+		virtual bool RemoveLayer(Layer& layer);
+
+		private:
 		virtual void HandleSDLEvent(const SDL_Event &event);
 		WindowProps	m_WindowProps;
 		UniPtr<Window> m_Window;
+		LayerStack *m_LayerStack;
+
 		bool m_Running;
 	};
 

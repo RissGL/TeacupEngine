@@ -25,7 +25,11 @@ add_library(TeacupEngine SHARED ${ENGINE_SOURCES}
         TeacupEngine/src/Core/Time/TeaTime.h
         TeacupEngine/src/Core/Events/KeyEvent.h
         TeacupEngine/src/Core/Events/MouseEvent.h
-        TeacupEngine/src/Core/Input/MouseCode.h)
+        TeacupEngine/src/Core/Input/MouseCode.h
+        TeacupEngine/src/Core/Layer/Layer.h
+        TeacupEngine/src/Core/Layer/LayerStack.cpp
+        TeacupEngine/src/Core/Layer/LayerStack.h
+        TeacupEngine/src/Core/Layer/TestLayer.h)
 
 target_include_directories(TeacupEngine
     PUBLIC

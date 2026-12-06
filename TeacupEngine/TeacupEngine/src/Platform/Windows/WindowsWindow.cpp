@@ -18,7 +18,7 @@ namespace Teacup
 
     WindowsWindow::~WindowsWindow()
     {
-        SDL_DestroyWindow(m_Window);
+        Shutdown();
     }
 
     int WindowsWindow::GetWidth() const
@@ -58,6 +58,7 @@ namespace Teacup
 
     void WindowsWindow::Shutdown()
     {
+        TC_CORE_INFO("Destroying window {0}", m_WindowData.title);
         SDL_DestroyWindow(m_Window);
     }
 
