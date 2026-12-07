@@ -4,41 +4,72 @@
 
 #ifndef TEACUPENGINE_VULKANPIPELINE_H
 #define TEACUPENGINE_VULKANPIPELINE_H
+#pragma once
+
 #include "VulkanDevice.h"
 #include "Tcpch.h"
 
 namespace Teacup
 {
-    struct PipelineConfigInfo{};
+    struct PipelineConfigInfo
+    {
+        VkViewport viewport{};
+        VkRect2D scissor{};
+
+        VkPipelineViewportStateCreateInfo viewportInfo{};
+        VkPipelineInputAssemblyStateCreateInfo inputAssemblyInfo{};
+        VkPipelineRasterizationStateCreateInfo rasterizationInfo{};
+        VkPipelineMultisampleStateCreateInfo multisampleInfo{};
+        VkPipelineColorBlendAttachmentState colorBlendAttachment{};
+        VkPipelineColorBlendStateCreateInfo colorBlendInfo{};
+        VkPipelineDepthStencilStateCreateInfo depthStencilInfo{};
+
+        VkRenderPass renderPass = VK_NULL_HANDLE;
+        uint32_t subpass = 0;
+    };
 
     class VulkanPipeline
     {
-        public:
+    public:
         VulkanPipeline(
-        VulkanDevice& device,
-        const std::string& vertexShaderFile,
-        const std::string& fragmentShaderFile,
-        const PipelineConfigInfo& configInfo);
+            VulkanDevice &device,
+            const std::string &vertexShaderFile,
+            const std::string &fragmentShaderFile,
+            const PipelineConfigInfo &configInfo);
 
-        ~VulkanPipeline(){};
+        ~VulkanPipeline();
 
-        VulkanPipeline(const VulkanPipeline&) = delete;
-        void operator=(const VulkanPipeline&) = delete;
+        VulkanPipeline(const VulkanPipeline &) = delete;
 
-        static PipelineConfigInfo DefaultPipelineConfigInfo(uint32_t width, uint32_t height);
+        VulkanPipeline &operator=(const VulkanPipeline &) = delete;
 
-        private:
+        static PipelineConfigInfo DefaultPipelineConfigInfo(
+            uint32_t width,
+            uint32_t height);
+
+        void Bind(VkCommandBuffer commandBuffer) const;
+
+        VkPipeline GetPipeline() const { return m_GraphicsPipeline; }
+        VkPipelineLayout GetPipelineLayout() const { return m_PipelineLayout; }
+
+    private:
         static std::vector<char> ReadFile(const std::string &filePath);
 
-        void CreateGraphicsPipeline(std::string& vertexShaderFile,
-            std::string& fragmentShaderFile,PipelineConfigInfo& configInfo);
-        void CreateShaderModule(const std::vector<char>& shaderCode,VkShaderModule& shaderModule);
+        void CreateGraphicsPipeline(
+            const std::string &vertexShaderFile,
+            const std::string &fragmentShaderFile,
+            const PipelineConfigInfo &configInfo);
 
-        VkPipeline graphicsPipeline;
-        VkShaderModule vertShaderModule;
-        VkShaderModule fragShaderModule;
-        VulkanDevice& m_device;
+        VkShaderModule CreateShaderModule(const std::vector<char> &code);
+
+    private:
+        VulkanDevice &m_Device;
+
+        VkPipeline m_GraphicsPipeline = VK_NULL_HANDLE;
+        VkPipelineLayout m_PipelineLayout = VK_NULL_HANDLE;
+
+        VkShaderModule m_VertShader = VK_NULL_HANDLE;
+        VkShaderModule m_FragShader = VK_NULL_HANDLE;
     };
-} // Teacup
-
+}
 #endif //TEACUPENGINE_VULKANPIPELINE_H
