@@ -12,31 +12,31 @@
 namespace Teacup
 {
     inline void ReportAssertionFailure(
-    const char* expression,
-    const char* file,
-    int line)
+        const char *expression,
+        const char *file,
+        int line)
     {
         TC_CORE_ERROR("Assertion Failed!\n"
-            "Expression: {0}\n"
-            "File: {1}\n"
-            "Line: {2}\n",
-            expression, file, line);
+                      "Expression: {0}\n"
+                      "File: {1}\n"
+                      "Line: {2}\n",
+                      expression, file, line);
 
         __debugbreak();
     }
 
     inline void ReportAssertionFailureMSG(
-       const char* expression,
-       const char* file,
-       int line,
-       const char* msg)
+        const char *expression,
+        const char *file,
+        int line,
+        const char *msg)
     {
         TC_CORE_ERROR("Assertion Failed!\n"
-            "Expression: {0}\n"
-            "File: {1}\n"
-            "Line: {2}\n"
-            "MSG: {3}",
-            expression, file, line,msg);
+                      "Expression: {0}\n"
+                      "File: {1}\n"
+                      "Line: {2}\n"
+                      "MSG: {3}",
+                      expression, file, line, msg);
 
         __debugbreak();
     }

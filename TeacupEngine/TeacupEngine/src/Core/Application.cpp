@@ -8,53 +8,52 @@
 #define SDL_MAIN_HANDLED
 #include <SDL3/SDL_main.h>
 #include "Layer/TestLayer.h"
-#include "Platform/Vulkan/VulkanContext.h"
+#include "Platform/Vulkan/VulkanDevice.h"
 
 namespace Teacup
 {
-	Application::Application()
-	    : m_WindowProps{1920, 1080, "Teacup Engine"}
-	{
-		m_Running = true;
-		m_LayerStack=new LayerStack();
-		m_VulkanContext=new VulkanContext();
-	}
-	Application::~Application()
-	{
-		delete m_LayerStack;
-		delete m_VulkanContext;
-	}
+    Application::Application()
+        : m_WindowProps{1920, 1080, "Teacup Engine"}
+    {
+        m_Running = true;
+        m_LayerStack = new LayerStack();
+        m_VulkanContext = new VulkanDevice();
+    }
+
+    Application::~Application()
+    {
+        delete m_LayerStack;
+        delete m_VulkanContext;
+    }
+
     void Application::Run()
-	{
+    {
         SDL_SetMainReady();
-        if (!SDL_Init(SDL_INIT_VIDEO))
-        {
+        if (!SDL_Init(SDL_INIT_VIDEO)) {
             SDL_Log("SDL_Init: %s", SDL_GetError());
             return;
         }
 
-		m_Window=Window::CreateTeaWindow(m_WindowProps);
-		m_Window->SetEventCallback([this](Event& event) {
-		if (event.GetEventType() == EventType::WindowClose)
-			m_Running = false;});
+        m_Window = Window::CreateTeaWindow(m_WindowProps);
+        m_Window->SetEventCallback([this](Event &event) {
+            if (event.GetEventType() == EventType::WindowClose)
+                m_Running = false;
+        });
 
-		m_VulkanContext->Init(m_Window->GetSDLWindow());
-        while (m_Running)
-        {
+        m_VulkanContext->Init(m_Window->GetSDLWindow());
+        while (m_Running) {
             TeaTime::OnUpdate();
             Input::BeginFrame();
 
             SDL_Event event{};
-            while (m_Running && SDL_PollEvent(&event))
-            {
-            	HandleSDLEvent(event);
+            while (m_Running && SDL_PollEvent(&event)) {
+                HandleSDLEvent(event);
             }
             if (!m_Running)
                 break;
 
-            if (Input::GetKeyDown(KeyCode::Space))
-            {
-                TC_CORE_INFO("Running TeaTime:{0}",TeaTime::MsToHourMinSS(TeaTime::GetTime()).ToString());
+            if (Input::GetKeyDown(KeyCode::Space)) {
+                TC_CORE_INFO("Running TeaTime:{0}", TeaTime::MsToHourMinSS(TeaTime::GetTime()).ToString());
             }
             OnUpdate(TeaTime::GetDeltaTime());
             SDL_Delay(1);
@@ -62,53 +61,52 @@ namespace Teacup
 
         m_Window.reset();
         SDL_Quit();
-	}
+    }
 
     void Application::OnUpdate(float)
     {
     }
 
-    Layer& Application::PushLayer(UniPtr<Layer> layer)
+    Layer &Application::PushLayer(UniPtr<Layer> layer)
     {
-		Layer& stored = m_LayerStack->PushLayer(std::move(layer));
-		stored.OnAttach();
+        Layer &stored = m_LayerStack->PushLayer(std::move(layer));
+        stored.OnAttach();
 
-		return stored;
+        return stored;
     }
 
     Layer &Application::PushOverlay(UniPtr<Layer> overlay)
     {
-		Layer& stored = m_LayerStack->PushLayer(std::move(overlay),true);
-		stored.OnAttach();
-		return stored;
+        Layer &stored = m_LayerStack->PushLayer(std::move(overlay), true);
+        stored.OnAttach();
+        return stored;
     }
 
     bool Application::RemoveLayer(Layer &layer)
     {
-		return m_LayerStack->RemoveLayer(layer);
+        return m_LayerStack->RemoveLayer(layer);
     }
 
 
     inline void Application::HandleSDLEvent(const SDL_Event &event)
     {
-	    switch (event.type)
-	    {
-	        case SDL_EVENT_KEY_DOWN:
-	    	case SDL_EVENT_KEY_UP:
-	    	case SDL_EVENT_MOUSE_BUTTON_DOWN:
-	    	case SDL_EVENT_MOUSE_BUTTON_UP:
-	    	case SDL_EVENT_MOUSE_MOTION:
-	    	case SDL_EVENT_MOUSE_WHEEL:
-	            Input::HandleSDLEvent(event);
-	            break;
+        switch (event.type) {
+            case SDL_EVENT_KEY_DOWN:
+            case SDL_EVENT_KEY_UP:
+            case SDL_EVENT_MOUSE_BUTTON_DOWN:
+            case SDL_EVENT_MOUSE_BUTTON_UP:
+            case SDL_EVENT_MOUSE_MOTION:
+            case SDL_EVENT_MOUSE_WHEEL:
+                Input::HandleSDLEvent(event);
+                break;
 
-	    	case SDL_EVENT_QUIT:
-	    		m_Running = false;
-	    		break;
-	    	case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
-	    	case SDL_EVENT_WINDOW_RESIZED:
-	    		m_Window->HandleSDLWindowEvent(event);
-	            break;
-	    }
+            case SDL_EVENT_QUIT:
+                m_Running = false;
+                break;
+            case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+            case SDL_EVENT_WINDOW_RESIZED:
+                m_Window->HandleSDLWindowEvent(event);
+                break;
+        }
     }
 }

@@ -65,8 +65,10 @@ add_library(TeacupEngine SHARED ${ENGINE_SOURCES}
         TeacupEngine/src/Core/Layer/TestLayer.h
         TeacupEngine/src/UI/Theme/EditorStyle.cpp
         TeacupEngine/src/UI/Theme/EditorStyle.h
-        TeacupEngine/src/Platform/Vulkan/VulkanContext.cpp
-        TeacupEngine/src/Platform/Vulkan/VulkanContext.h)
+        TeacupEngine/src/Platform/Vulkan/VulkanDevice.cpp
+        TeacupEngine/src/Platform/Vulkan/VulkanDevice.h
+        TeacupEngine/src/Platform/Vulkan/VulkanPipeline.cpp
+        TeacupEngine/src/Platform/Vulkan/VulkanPipeline.h)
 
 target_include_directories(TeacupEngine
     PUBLIC

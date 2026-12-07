@@ -6,33 +6,40 @@
 #include "Layer/LayerStack.h"
 
 union SDL_Event;
+
 namespace Teacup
 {
-	class VulkanContext;
-	class TC_API Application
-	{
-	public:
-		Application();
-		virtual ~Application();
+    class VulkanDevice;
 
-		virtual void Run();
+    class TC_API Application
+    {
+    public:
+        Application();
 
-	protected:
-		virtual void OnUpdate(float) ;
-		virtual Layer &PushLayer(UniPtr<Layer> layer);
-		virtual Layer &PushOverlay(UniPtr<Layer> overlay);
-		virtual bool RemoveLayer(Layer& layer);
+        virtual ~Application();
 
-		private:
-		virtual void HandleSDLEvent(const SDL_Event &event);
-		WindowProps	m_WindowProps;
-		UniPtr<Window> m_Window;
-		LayerStack *m_LayerStack;
-		VulkanContext *m_VulkanContext;
+        virtual void Run();
 
-		bool m_Running;
-	};
+    protected:
+        virtual void OnUpdate(float);
 
-	//在客户端定义一个函数来创建应用程序的实例
-	Application* CreateApplication();
+        virtual Layer &PushLayer(UniPtr<Layer> layer);
+
+        virtual Layer &PushOverlay(UniPtr<Layer> overlay);
+
+        virtual bool RemoveLayer(Layer &layer);
+
+    private:
+        virtual void HandleSDLEvent(const SDL_Event &event);
+
+        WindowProps m_WindowProps;
+        UniPtr<Window> m_Window;
+        LayerStack *m_LayerStack;
+        VulkanDevice *m_VulkanContext;
+
+        bool m_Running;
+    };
+
+    //在客户端定义一个函数来创建应用程序的实例
+    Application *CreateApplication();
 }
