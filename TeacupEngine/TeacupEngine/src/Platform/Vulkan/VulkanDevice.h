@@ -10,6 +10,24 @@
 
 namespace Teacup
 {
+    struct QueueFamilyIndices
+    {
+        uint32_t graphicsFamily = UINT32_MAX;
+        uint32_t presentFamily = UINT32_MAX;
+
+        bool isComplete() const
+        {
+            return graphicsFamily != UINT32_MAX &&
+                   presentFamily != UINT32_MAX;
+        }
+    };
+
+    struct SwapChainSupportDetails
+    {
+        VkSurfaceCapabilitiesKHR capabilities{};
+        std::vector<VkSurfaceFormatKHR> formats;
+        std::vector<VkPresentModeKHR> presentModes;
+    };
 
     static bool CheckVkResult(VkResult result)
     {
@@ -43,6 +61,29 @@ namespace Teacup
         VkPhysicalDevice GetVulkanPhysicalDevice() const;
 
         VkDevice GetVulkanDevice() const;
+
+
+        VkSurfaceKHR GetSurface() const { return m_Surface; }
+        VkQueue GetGraphicsQueue() const { return m_GraphicsQueue; }
+        VkQueue GetPresentQueue() const { return m_PresentQueue; }
+
+        QueueFamilyIndices FindPhysicalQueueFamilies() const;
+        SwapChainSupportDetails GetSwapChainSupport() const;
+
+        VkFormat FindSupportedFormat(
+            const std::vector<VkFormat>& candidates,
+            VkImageTiling tiling,
+            VkFormatFeatureFlags features) const;
+
+        uint32_t FindMemoryType(
+            uint32_t typeFilter,
+            VkMemoryPropertyFlags properties) const;
+
+        void CreateImageWithInfo(
+            const VkImageCreateInfo& imageInfo,
+            VkMemoryPropertyFlags properties,
+            VkImage& image,
+            VkDeviceMemory& imageMemory) const;
     private:
         void CreateVulkanInstance(VkInstanceCreateInfo &create_info);
 
@@ -66,9 +107,11 @@ namespace Teacup
         VkInstance m_Instance = VK_NULL_HANDLE;
         VkPhysicalDevice m_PhysicalDevice = VK_NULL_HANDLE;
         VkDevice m_Device = VK_NULL_HANDLE;
-        uint32_t m_QueueFamily = (uint32_t) -1;
+        uint32_t m_GraphicsQueueFamily = UINT32_MAX;
+        uint32_t m_PresentQueueFamily = UINT32_MAX;
 
-        VkQueue m_Queue = VK_NULL_HANDLE;
+        VkQueue m_GraphicsQueue = VK_NULL_HANDLE;
+        VkQueue m_PresentQueue = VK_NULL_HANDLE;
         VkSurfaceKHR m_Surface = VK_NULL_HANDLE;
         VkAllocationCallbacks *m_Allocator = nullptr;
     };

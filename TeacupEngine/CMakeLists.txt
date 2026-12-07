@@ -68,7 +68,11 @@ add_library(TeacupEngine SHARED ${ENGINE_SOURCES}
         TeacupEngine/src/Platform/Vulkan/VulkanDevice.cpp
         TeacupEngine/src/Platform/Vulkan/VulkanDevice.h
         TeacupEngine/src/Platform/Vulkan/VulkanPipeline.cpp
-        TeacupEngine/src/Platform/Vulkan/VulkanPipeline.h)
+        TeacupEngine/src/Platform/Vulkan/VulkanPipeline.h
+        TeacupEngine/src/Platform/Vulkan/VulkanRender.cpp
+        TeacupEngine/src/Platform/Vulkan/VulkanRender.h
+        TeacupEngine/src/Platform/Vulkan/VulkanSwapChain.cpp
+        TeacupEngine/src/Platform/Vulkan/VulkanSwapChain.h)
 
 target_include_directories(TeacupEngine
     PUBLIC
@@ -84,7 +88,7 @@ target_compile_definitions(TeacupEngine
     PRIVATE TC_BUILD_DLL
 )
 
-target_link_libraries(TeacupEngine PRIVATE SDL3::SDL3 imgui)
+target_link_libraries(TeacupEngine PUBLIC SDL3::SDL3 PRIVATE imgui)
 
 add_executable(SandBox
     "${CMAKE_CURRENT_SOURCE_DIR}/SandBox/Sandbox.cpp"
@@ -96,6 +100,58 @@ target_link_libraries(SandBox PRIVATE TeacupEngine)
 if(MSVC)
     target_compile_options(TeacupEngine PRIVATE /utf-8 /MP)
     target_compile_options(SandBox PRIVATE /utf-8 /MP)
+endif()
+
+# ---------------------------------------------------------------------------
+# GLSL -> SPIR-V
+# ---------------------------------------------------------------------------
+set(SHADER_DIR "${CMAKE_CURRENT_SOURCE_DIR}/TeacupEngine/src/Shaders")
+set(SHADER_OUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/shaders")
+
+if(NOT Vulkan_GLSLC_EXECUTABLE)
+    set(Vulkan_GLSLC_EXECUTABLE "$ENV{VULKAN_SDK}/Bin/glslc.exe")
+endif()
+
+file(GLOB SHADER_SOURCES CONFIGURE_DEPENDS
+    "${SHADER_DIR}/*.vert"
+    "${SHADER_DIR}/*.frag"
+    "${SHADER_DIR}/*.comp"
+)
+
+set(SHADER_SPV_FILES)
+
+foreach(SHADER ${SHADER_SOURCES})
+    get_filename_component(SHADER_NAME "${SHADER}" NAME)
+    set(SHADER_SPV "${SHADER_OUT_DIR}/${SHADER_NAME}.spv")
+
+    add_custom_command(
+        OUTPUT "${SHADER_SPV}"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${SHADER_OUT_DIR}"
+        COMMAND "${Vulkan_GLSLC_EXECUTABLE}"
+                --target-env=vulkan1.3
+                -g
+                "${SHADER}"
+                -o "${SHADER_SPV}"
+        DEPENDS "${SHADER}"
+        COMMENT "Compiling ${SHADER_NAME} -> ${SHADER_NAME}.spv"
+        VERBATIM
+    )
+
+    list(APPEND SHADER_SPV_FILES "${SHADER_SPV}")
+endforeach()
+
+add_custom_target(CompileShaders ALL DEPENDS ${SHADER_SPV_FILES})
+add_dependencies(SandBox CompileShaders)
+
+if(SHADER_SPV_FILES)
+    add_custom_command(TARGET SandBox POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory
+                "$<TARGET_FILE_DIR:SandBox>/shaders"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                ${SHADER_SPV_FILES}
+                "$<TARGET_FILE_DIR:SandBox>/shaders"
+        COMMENT "Copying SPIR-V shaders next to SandBox.exe"
+    )
 endif()
 
 add_custom_command(TARGET SandBox POST_BUILD

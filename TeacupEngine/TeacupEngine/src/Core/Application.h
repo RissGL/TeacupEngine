@@ -32,6 +32,10 @@ namespace Teacup
     private:
         virtual void HandleSDLEvent(const SDL_Event &event);
 
+
+        int lunchWindowWidth = 1920;
+        int lunchWindowHeight = 1080;
+
         WindowProps m_WindowProps;
         UniPtr<Window> m_Window;
         LayerStack *m_LayerStack;

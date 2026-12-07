@@ -54,7 +54,7 @@ namespace Teacup
         m_WindowData.width = props.width;
         m_WindowData.height = props.height;
 
-        TC_CORE_INFO("Creating window {0} ({1}, {2})", props.title, props.width, props.height);
+        TC_CORE_INFO("Creating window {0} ({1}, {2})", props.title,  props.width, props.height);
     }
 
     void WindowsWindow::Shutdown()

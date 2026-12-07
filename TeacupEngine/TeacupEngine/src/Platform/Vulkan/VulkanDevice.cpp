@@ -4,8 +4,6 @@
 
 #include "VulkanDevice.h"
 
-#include <iostream>
-
 #include "Tcpch.h"
 #include <SDL3/SDL_vulkan.h>
 
@@ -100,7 +98,10 @@ namespace Teacup
     {
         TC_ASSERT_MSG(m_PhysicalDevice == VK_NULL_HANDLE, "CreateLogicalDevice: physical device is null")
 
-        TC_ASSERT_MSG(m_QueueFamily == UINT32_MAX, "CreateLogicalDevice: queue family is invalid")
+        TC_ASSERT_MSG(
+            m_GraphicsQueueFamily == UINT32_MAX ||
+            m_PresentQueueFamily == UINT32_MAX,
+            "CreateLogicalDevice: queue family is invalid")
 
         std::vector<const char *> device_extensions;
         device_extensions.push_back("VK_KHR_swapchain");
@@ -116,22 +117,44 @@ namespace Teacup
             device_extensions.push_back(VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME);
 #endif
 
-        const float queue_priority[] = {1.0f};
-        VkDeviceQueueCreateInfo queue_info[1] = {};
-        queue_info[0].sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
-        queue_info[0].queueFamilyIndex = m_QueueFamily;
-        queue_info[0].queueCount = 1;
-        queue_info[0].pQueuePriorities = queue_priority;
-        VkDeviceCreateInfo create_info = {};
+        std::set<uint32_t> uniqueQueueFamilies = {
+            m_GraphicsQueueFamily,
+            m_PresentQueueFamily
+        };
+
+        const float queuePriority = 1.0f;
+        std::vector<VkDeviceQueueCreateInfo> queueCreateInfos;
+
+        for (uint32_t family : uniqueQueueFamilies)
+        {
+            VkDeviceQueueCreateInfo queueInfo{};
+            queueInfo.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
+            queueInfo.queueFamilyIndex = family;
+            queueInfo.queueCount = 1;
+            queueInfo.pQueuePriorities = &queuePriority;
+            queueCreateInfos.push_back(queueInfo);
+        }
+
+        VkDeviceCreateInfo create_info{};
         create_info.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
-        create_info.queueCreateInfoCount = sizeof(queue_info) / sizeof(queue_info[0]);
-        create_info.pQueueCreateInfos = queue_info;
+        create_info.queueCreateInfoCount =
+            static_cast<uint32_t>(queueCreateInfos.size());
+        create_info.pQueueCreateInfos = queueCreateInfos.data();
         create_info.enabledExtensionCount = (uint32_t) device_extensions.size();
         create_info.ppEnabledExtensionNames = device_extensions.data();
         auto err = vkCreateDevice(m_PhysicalDevice, &create_info, m_Allocator, &m_Device);
         CheckVkResult(err);
-        vkGetDeviceQueue(m_Device, m_QueueFamily, 0, &m_Queue);
-    }
+        vkGetDeviceQueue(
+            m_Device,
+            m_GraphicsQueueFamily,
+            0,
+            &m_GraphicsQueue);
+
+        vkGetDeviceQueue(
+            m_Device,
+            m_PresentQueueFamily,
+            0,
+            &m_PresentQueue);    }
 
     void VulkanDevice::SetUpDebugMessenger()
     {
@@ -248,6 +271,144 @@ namespace Teacup
         return false;
     }
 
+    QueueFamilyIndices VulkanDevice::FindPhysicalQueueFamilies() const
+    {
+        QueueFamilyIndices indices;
+
+        uint32_t queueFamilyCount = 0;
+        vkGetPhysicalDeviceQueueFamilyProperties(
+            m_PhysicalDevice, &queueFamilyCount, nullptr);
+
+        std::vector<VkQueueFamilyProperties> queueFamilies(queueFamilyCount);
+        vkGetPhysicalDeviceQueueFamilyProperties(
+            m_PhysicalDevice, &queueFamilyCount, queueFamilies.data());
+
+        for (uint32_t i = 0; i < queueFamilyCount; ++i)
+        {
+            if (queueFamilies[i].queueFlags & VK_QUEUE_GRAPHICS_BIT)
+                indices.graphicsFamily = i;
+
+            VkBool32 presentSupport = VK_FALSE;
+            vkGetPhysicalDeviceSurfaceSupportKHR(
+                m_PhysicalDevice, i, m_Surface, &presentSupport);
+
+            if (presentSupport)
+                indices.presentFamily = i;
+
+            if (indices.isComplete())
+                break;
+        }
+
+        return indices;
+    }
+
+    SwapChainSupportDetails VulkanDevice::GetSwapChainSupport() const
+    {
+        SwapChainSupportDetails details;
+
+        vkGetPhysicalDeviceSurfaceCapabilitiesKHR(
+            m_PhysicalDevice, m_Surface, &details.capabilities);
+
+        uint32_t formatCount = 0;
+        vkGetPhysicalDeviceSurfaceFormatsKHR(
+            m_PhysicalDevice, m_Surface, &formatCount, nullptr);
+
+        if (formatCount > 0)
+        {
+            details.formats.resize(formatCount);
+            vkGetPhysicalDeviceSurfaceFormatsKHR(
+                m_PhysicalDevice, m_Surface, &formatCount, details.formats.data());
+        }
+
+        uint32_t presentModeCount = 0;
+        vkGetPhysicalDeviceSurfacePresentModesKHR(
+            m_PhysicalDevice, m_Surface, &presentModeCount, nullptr);
+
+        if (presentModeCount > 0)
+        {
+            details.presentModes.resize(presentModeCount);
+            vkGetPhysicalDeviceSurfacePresentModesKHR(
+                m_PhysicalDevice, m_Surface, &presentModeCount,
+                details.presentModes.data());
+        }
+
+        return details;
+    }
+
+    VkFormat VulkanDevice::FindSupportedFormat(
+    const std::vector<VkFormat>& candidates,
+    VkImageTiling tiling,
+    VkFormatFeatureFlags features) const
+    {
+        for (VkFormat format : candidates)
+        {
+            VkFormatProperties props;
+            vkGetPhysicalDeviceFormatProperties(
+                m_PhysicalDevice, format, &props);
+
+            if (tiling == VK_IMAGE_TILING_LINEAR &&
+                (props.linearTilingFeatures & features) == features)
+                return format;
+
+            if (tiling == VK_IMAGE_TILING_OPTIMAL &&
+                (props.optimalTilingFeatures & features) == features)
+                return format;
+        }
+
+        throw std::runtime_error("failed to find supported format!");
+    }
+
+    uint32_t VulkanDevice::FindMemoryType(
+    uint32_t typeFilter,
+    VkMemoryPropertyFlags properties) const
+    {
+        VkPhysicalDeviceMemoryProperties memProperties;
+        vkGetPhysicalDeviceMemoryProperties(
+            m_PhysicalDevice, &memProperties);
+
+        for (uint32_t i = 0; i < memProperties.memoryTypeCount; ++i)
+        {
+            if ((typeFilter & (1u << i)) &&
+                (memProperties.memoryTypes[i].propertyFlags & properties) == properties)
+                return i;
+        }
+
+        throw std::runtime_error("failed to find suitable memory type!");
+    }
+
+    void VulkanDevice::CreateImageWithInfo(
+    const VkImageCreateInfo& imageInfo,
+    VkMemoryPropertyFlags properties,
+    VkImage& image,
+    VkDeviceMemory& imageMemory) const
+    {
+        if (vkCreateImage(
+                m_Device, &imageInfo, nullptr, &image) != VK_SUCCESS)
+        {
+            throw std::runtime_error("failed to create image!");
+        }
+
+        VkMemoryRequirements memRequirements;
+        vkGetImageMemoryRequirements(m_Device, image, &memRequirements);
+
+        VkMemoryAllocateInfo allocInfo{};
+        allocInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+        allocInfo.allocationSize = memRequirements.size;
+        allocInfo.memoryTypeIndex = FindMemoryType(
+            memRequirements.memoryTypeBits, properties);
+
+        if (vkAllocateMemory(
+                m_Device, &allocInfo, nullptr, &imageMemory) != VK_SUCCESS)
+        {
+            vkDestroyImage(m_Device, image, nullptr);
+            throw std::runtime_error("failed to allocate image memory!");
+        }
+
+        vkBindImageMemory(m_Device, image, imageMemory, 0);
+    }
+
+
+
     void VulkanDevice::PickPhysicalDevice()
     {
         uint32_t device_count = 0;
@@ -286,7 +447,8 @@ namespace Teacup
 
                 if (present_support) {
                     m_PhysicalDevice = device;
-                    m_QueueFamily = i;
+                    m_GraphicsQueueFamily = i;
+                    m_PresentQueueFamily = i;
                     return;
                 }
             }

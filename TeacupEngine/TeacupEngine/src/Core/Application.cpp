@@ -13,7 +13,7 @@
 namespace Teacup
 {
     Application::Application()
-        : m_WindowProps{1920, 1080, "Teacup Engine"}
+        : m_WindowProps{lunchWindowWidth, lunchWindowHeight, "Teacup Engine"}
     {
         m_Running = true;
         m_LayerStack = new LayerStack();
