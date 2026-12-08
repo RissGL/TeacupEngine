@@ -29,7 +29,7 @@ namespace Teacup
         std::vector<VkPresentModeKHR> presentModes;
     };
 
-    static bool CheckVkResult(VkResult result)
+    static bool CheckVkSuccese(VkResult result)
     {
         if (result == VK_SUCCESS)
             return true;
@@ -56,19 +56,16 @@ namespace Teacup
 
         void Shutdown();
 
-        VkInstance GetVulkanInstance() const;
-
-        VkPhysicalDevice GetVulkanPhysicalDevice() const;
-
-        VkDevice GetVulkanDevice() const;
-
-
+        VkInstance GetVulkanInstance() const{return m_Instance;};
+        VkPhysicalDevice GetVulkanPhysicalDevice() const{return m_PhysicalDevice;};
+        VkDevice GetVulkanDevice() const{return m_Device;};
         VkSurfaceKHR GetSurface() const { return m_Surface; }
         VkQueue GetGraphicsQueue() const { return m_GraphicsQueue; }
         VkQueue GetPresentQueue() const { return m_PresentQueue; }
-
-        QueueFamilyIndices FindPhysicalQueueFamilies() const;
+        VkCommandPool GetCommandPool() const{return m_CommandPool;};
         SwapChainSupportDetails GetSwapChainSupport() const;
+        QueueFamilyIndices FindPhysicalQueueFamilies() const;
+
 
         VkFormat FindSupportedFormat(
             const std::vector<VkFormat>& candidates,
@@ -84,6 +81,7 @@ namespace Teacup
             VkMemoryPropertyFlags properties,
             VkImage& image,
             VkDeviceMemory& imageMemory) const;
+
     private:
         void CreateVulkanInstance(VkInstanceCreateInfo &create_info);
 
@@ -101,6 +99,7 @@ namespace Teacup
 
         bool IsExtensionAvailable(const std::vector<VkExtensionProperties> &properties, const char *extension);
 
+        void CreateCommandPool();
 
         VkDebugUtilsMessengerEXT m_DebugMessenger=VK_NULL_HANDLE;
         std::vector<const char *> m_InstanceExtensions;
@@ -113,6 +112,7 @@ namespace Teacup
         VkQueue m_GraphicsQueue = VK_NULL_HANDLE;
         VkQueue m_PresentQueue = VK_NULL_HANDLE;
         VkSurfaceKHR m_Surface = VK_NULL_HANDLE;
+        VkCommandPool m_CommandPool=VK_NULL_HANDLE;
         VkAllocationCallbacks *m_Allocator = nullptr;
     };
 }

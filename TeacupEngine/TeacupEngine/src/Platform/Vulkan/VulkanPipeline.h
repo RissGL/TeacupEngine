@@ -25,6 +25,7 @@ namespace Teacup
         VkPipelineDepthStencilStateCreateInfo depthStencilInfo{};
 
         VkRenderPass renderPass = VK_NULL_HANDLE;
+        VkPipelineLayout pipelineLayout = VK_NULL_HANDLE;
         uint32_t subpass = 0;
     };
 

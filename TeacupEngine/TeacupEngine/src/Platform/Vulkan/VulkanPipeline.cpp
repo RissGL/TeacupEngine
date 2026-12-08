@@ -110,6 +110,7 @@ namespace Teacup
         configInfo.depthStencilInfo.front = {}; // Optional
         configInfo.depthStencilInfo.back = {}; // Optional
 
+        
         return configInfo;
     }
 
@@ -176,7 +177,7 @@ namespace Teacup
         VkPipelineLayoutCreateInfo layoutInfo{};
         layoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
 
-        if (!CheckVkResult(vkCreatePipelineLayout(
+        if (!CheckVkSuccese(vkCreatePipelineLayout(
             m_Device.GetVulkanDevice(),
             &layoutInfo,
             nullptr,
@@ -204,7 +205,7 @@ namespace Teacup
         pipelineInfo.basePipelineHandle = VK_NULL_HANDLE;
         pipelineInfo.basePipelineIndex = -1;
 
-        if (!CheckVkResult(vkCreateGraphicsPipelines(
+        if (!CheckVkSuccese(vkCreateGraphicsPipelines(
             m_Device.GetVulkanDevice(),
             VK_NULL_HANDLE,
             1,
@@ -226,7 +227,7 @@ namespace Teacup
 
         VkShaderModule shaderModule = VK_NULL_HANDLE;
 
-        if (!CheckVkResult(vkCreateShaderModule(
+        if (!CheckVkSuccese(vkCreateShaderModule(
             m_Device.GetVulkanDevice(),
             &createInfo,
             nullptr,

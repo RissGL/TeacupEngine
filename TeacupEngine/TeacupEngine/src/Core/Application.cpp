@@ -9,6 +9,7 @@
 #include <SDL3/SDL_main.h>
 #include "Layer/TestLayer.h"
 #include "Platform/Vulkan/VulkanDevice.h"
+#include "Platform/Vulkan/VulkanRender.h"
 
 namespace Teacup
 {
@@ -16,14 +17,12 @@ namespace Teacup
         : m_WindowProps{lunchWindowWidth, lunchWindowHeight, "Teacup Engine"}
     {
         m_Running = true;
-        m_LayerStack = new LayerStack();
-        m_VulkanContext = new VulkanDevice();
+        m_LayerStack = CreateUniPtr<LayerStack>();
+        m_VulkanDevice = CreateUniPtr<VulkanDevice>();
     }
 
     Application::~Application()
     {
-        delete m_LayerStack;
-        delete m_VulkanContext;
     }
 
     void Application::Run()
@@ -40,7 +39,10 @@ namespace Teacup
                 m_Running = false;
         });
 
-        m_VulkanContext->Init(m_Window->GetSDLWindow());
+        m_VulkanDevice->Init(m_Window->GetSDLWindow());
+        VkExtent2D extent = {static_cast<uint32_t>(lunchWindowWidth), static_cast<uint32_t>(lunchWindowHeight)};
+        m_Render = CreateUniPtr <VulkanRender>(*m_VulkanDevice,extent);
+        m_Render->Init();
         while (m_Running) {
             TeaTime::OnUpdate();
             Input::BeginFrame();
@@ -51,6 +53,7 @@ namespace Teacup
             }
             if (!m_Running)
                 break;
+            m_Render->Draw();
 
             if (Input::GetKeyDown(KeyCode::Space)) {
                 TC_CORE_INFO("Running TeaTime:{0}", TeaTime::MsToHourMinSS(TeaTime::GetTime()).ToString());

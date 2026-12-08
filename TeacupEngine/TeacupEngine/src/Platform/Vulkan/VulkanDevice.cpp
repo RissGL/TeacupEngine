@@ -53,10 +53,15 @@ namespace Teacup
         CreateVulkanSurface(window, m_Surface);
         PickPhysicalDevice();
         CreateLogicalDevice();
+        CreateCommandPool();
     }
 
     void VulkanDevice::Shutdown()
     {
+        if (m_CommandPool != VK_NULL_HANDLE) {
+            vkDestroyCommandPool(m_Device, m_CommandPool, m_Allocator);
+            m_CommandPool = VK_NULL_HANDLE;
+        }
         if (m_Device != VK_NULL_HANDLE) {
             vkDeviceWaitIdle(m_Device);
             vkDestroyDevice(m_Device, m_Allocator);
@@ -66,10 +71,9 @@ namespace Teacup
             vkDestroySurfaceKHR(m_Instance, m_Surface, m_Allocator);
             m_Surface = VK_NULL_HANDLE;
         }
-        if (m_DebugMessenger != VK_NULL_HANDLE)
-        {
+        if (m_DebugMessenger != VK_NULL_HANDLE) {
             auto func = (PFN_vkDestroyDebugUtilsMessengerEXT)
-                vkGetInstanceProcAddr(m_Instance, "vkDestroyDebugUtilsMessengerEXT");
+                    vkGetInstanceProcAddr(m_Instance, "vkDestroyDebugUtilsMessengerEXT");
 
             if (func)
                 func(m_Instance, m_DebugMessenger, nullptr);
@@ -85,7 +89,7 @@ namespace Teacup
     void VulkanDevice::CreateVulkanInstance(VkInstanceCreateInfo &create_info)
     {
         VkResult result = vkCreateInstance(&create_info, nullptr, &m_Instance);
-        CheckVkResult(result);
+        CheckVkSuccese(result);
     }
 
     void VulkanDevice::CreateVulkanSurface(SDL_Window *window, VkSurfaceKHR &surface)
@@ -143,7 +147,7 @@ namespace Teacup
         create_info.enabledExtensionCount = (uint32_t) device_extensions.size();
         create_info.ppEnabledExtensionNames = device_extensions.data();
         auto err = vkCreateDevice(m_PhysicalDevice, &create_info, m_Allocator, &m_Device);
-        CheckVkResult(err);
+        CheckVkSuccese(err);
         vkGetDeviceQueue(
             m_Device,
             m_GraphicsQueueFamily,
@@ -188,24 +192,6 @@ namespace Teacup
         create_info.pUserData = nullptr; // Optional
     }
 
-
-    VkInstance VulkanDevice::GetVulkanInstance() const
-    {
-        return m_Instance;
-    }
-
-
-    VkPhysicalDevice VulkanDevice::GetVulkanPhysicalDevice() const
-    {
-        return m_PhysicalDevice;
-    }
-
-    VkDevice VulkanDevice::GetVulkanDevice() const
-    {
-        return m_Device;
-    }
-
-
     void VulkanDevice::VKExtensionInitialize
     (VkResult &err, VkInstanceCreateInfo &create_info,
      VkApplicationInfo &app_info)
@@ -222,7 +208,7 @@ namespace Teacup
         properties.resize(properties_count);
 
         err = vkEnumerateInstanceExtensionProperties(nullptr, &properties_count, properties.data());
-        CheckVkResult(err);
+        CheckVkSuccese(err);
 
         vkEnumerateInstanceExtensionProperties(nullptr, &properties_count, properties.data());
 
@@ -408,6 +394,21 @@ namespace Teacup
     }
 
 
+    void VulkanDevice::CreateCommandPool()
+    {
+        QueueFamilyIndices queueFamilyIndices = FindPhysicalQueueFamilies();
+
+        VkCommandPoolCreateInfo poolInfo = {};
+        poolInfo.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
+        poolInfo.queueFamilyIndex = queueFamilyIndices.graphicsFamily;
+        poolInfo.flags =
+            VK_COMMAND_POOL_CREATE_TRANSIENT_BIT | VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
+
+        if (vkCreateCommandPool(m_Device, &poolInfo, nullptr, &m_CommandPool) != VK_SUCCESS) {
+            throw std::runtime_error("failed to create command pool!");
+        }
+    }
+
 
     void VulkanDevice::PickPhysicalDevice()
     {
@@ -443,7 +444,7 @@ namespace Teacup
                 VkBool32 present_support = false;
                 VkResult result = vkGetPhysicalDeviceSurfaceSupportKHR(device, i, m_Surface, &present_support);
 
-                CheckVkResult(result);
+                CheckVkSuccese(result);
 
                 if (present_support) {
                     m_PhysicalDevice = device;
