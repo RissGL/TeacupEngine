@@ -51,7 +51,7 @@ namespace Teacup
         void Bind(VkCommandBuffer commandBuffer) const;
 
         VkPipeline GetPipeline() const { return m_GraphicsPipeline; }
-        VkPipelineLayout GetPipelineLayout() const { return m_PipelineLayout; }
+        //VkPipelineLayout GetPipelineLayout() const { return m_PipelineLayout; }
 
     private:
         static std::vector<char> ReadFile(const std::string &filePath);
@@ -67,7 +67,7 @@ namespace Teacup
         VulkanDevice &m_Device;
 
         VkPipeline m_GraphicsPipeline = VK_NULL_HANDLE;
-        VkPipelineLayout m_PipelineLayout = VK_NULL_HANDLE;
+        //VkPipelineLayout m_PipelineLayout = VK_NULL_HANDLE;
 
         VkShaderModule m_VertShader = VK_NULL_HANDLE;
         VkShaderModule m_FragShader = VK_NULL_HANDLE;

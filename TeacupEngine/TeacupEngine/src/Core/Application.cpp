@@ -8,6 +8,7 @@
 #define SDL_MAIN_HANDLED
 #include <SDL3/SDL_main.h>
 #include "Layer/TestLayer.h"
+#include "Platform/Vulkan/VulkanContext.h"
 #include "Platform/Vulkan/VulkanDevice.h"
 #include "Platform/Vulkan/VulkanRender.h"
 
@@ -18,13 +19,14 @@ namespace Teacup
     {
         m_Running = true;
         m_LayerStack = CreateUniPtr<LayerStack>();
-        m_VulkanDevice = CreateUniPtr<VulkanDevice>();
     }
 
     Application::~Application()
     {
         m_Render.reset();
         m_VulkanDevice.reset();
+        m_VulkanContext.reset();
+        m_Window.reset();
     }
 
     void Application::Run()
@@ -41,9 +43,18 @@ namespace Teacup
                 m_Running = false;
         });
 
-        m_VulkanDevice->Init(m_Window->GetSDLWindow());
-        VkExtent2D extent = {static_cast<uint32_t>(lunchWindowWidth), static_cast<uint32_t>(lunchWindowHeight)};
-        m_Render = CreateUniPtr <VulkanRender>(*m_VulkanDevice,extent);
+        m_VulkanContext = CreateUniPtr<VulkanContext>();
+        m_VulkanContext->Init(m_Window->GetSDLWindow());
+
+        m_VulkanDevice = CreateUniPtr<VulkanDevice>(*m_VulkanContext);
+        m_VulkanDevice->Init();
+
+        VkExtent2D extent = {
+            static_cast<uint32_t>(m_Window->GetWidth()),
+            static_cast<uint32_t>(m_Window->GetHeight())
+        };
+
+        m_Render = CreateUniPtr<VulkanRender>(*m_VulkanDevice, extent);
         m_Render->Init();
         while (m_Running) {
             TeaTime::OnUpdate();
@@ -66,6 +77,7 @@ namespace Teacup
 
         m_Render.reset();
         m_VulkanDevice.reset();
+        m_VulkanContext.reset();
         m_Window.reset();
         SDL_Quit();
     }

@@ -1,4 +1,4 @@
-﻿//
+//
 // Created by 30205 on 2026/12/7.
 //
 
@@ -29,7 +29,7 @@ namespace Teacup
 
         cmdBufAllocInfo.commandBufferCount =
                 static_cast<uint32_t>(m_CommandBuffers.size());
-        if (!CheckVkSuccese(vkAllocateCommandBuffers
+        if (!CheckVkSuccess(vkAllocateCommandBuffers
                 (m_device.GetVulkanDevice(), &cmdBufAllocInfo, m_CommandBuffers.data())) != VK_SUCCESS) {
             throw std::runtime_error("failed to allocate command buffers");
         }
@@ -38,7 +38,7 @@ namespace Teacup
         {
             VkCommandBufferBeginInfo cmdBufBeginInfo = {};
             cmdBufBeginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-            if (!CheckVkSuccese(vkBeginCommandBuffer(m_CommandBuffers[i], &cmdBufBeginInfo)))
+            if (!CheckVkSuccess(vkBeginCommandBuffer(m_CommandBuffers[i], &cmdBufBeginInfo)))
             {
                 throw std::runtime_error("failed to begin recording command buffer");
             }
@@ -62,7 +62,7 @@ namespace Teacup
             vkCmdDraw(m_CommandBuffers[i], 3, 1, 0, 0);
             vkCmdEndRenderPass(m_CommandBuffers[i]);
 
-            if (!CheckVkSuccese(vkEndCommandBuffer(m_CommandBuffers[i])))
+            if (!CheckVkSuccess(vkEndCommandBuffer(m_CommandBuffers[i])))
             {
                 throw std::runtime_error("failed to record command buffer");
             }
@@ -78,7 +78,7 @@ namespace Teacup
         pif.pSetLayouts = nullptr;
         pif.pushConstantRangeCount=0;
         pif.pPushConstantRanges = nullptr;
-        if (!CheckVkSuccese(vkCreatePipelineLayout(m_device.GetVulkanDevice(),&pif,nullptr,&m_PipelineLayout))!=VK_SUCCESS)
+        if (!CheckVkSuccess(vkCreatePipelineLayout(m_device.GetVulkanDevice(),&pif,nullptr,&m_PipelineLayout))!=VK_SUCCESS)
             TC_CORE_ERROR("vkCreatePipelineLayout failed");
     }
 
@@ -100,7 +100,7 @@ namespace Teacup
         m_Pipeline.reset();
         m_SwapChain->RecreateSwapChain(extent);
 
-        CreatePipelineLayout();
+        //CreatePipelineLayout();
         CreatePipeline();
         CreateCommandBuffers();
     }

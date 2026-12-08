@@ -11,6 +11,7 @@ namespace Teacup
 {
     class VulkanRender;
     class VulkanDevice;
+    class VulkanContext;
 
     class TC_API Application
     {
@@ -39,9 +40,10 @@ namespace Teacup
 
         WindowProps m_WindowProps;
         UniPtr<Window> m_Window;
+        UniPtr<VulkanContext> m_VulkanContext;
+        UniPtr<VulkanDevice> m_VulkanDevice;
         UniPtr<VulkanRender> m_Render;
         UniPtr<LayerStack> m_LayerStack;
-        UniPtr<VulkanDevice>m_VulkanDevice;
 
         bool m_Running;
     };

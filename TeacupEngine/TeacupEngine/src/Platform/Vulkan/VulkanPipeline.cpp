@@ -1,4 +1,4 @@
-﻿//
+//
 // Created by 30205 on 2026/12/7.
 //
 
@@ -24,8 +24,8 @@ namespace Teacup
         if (m_GraphicsPipeline != VK_NULL_HANDLE)
             vkDestroyPipeline(device, m_GraphicsPipeline, nullptr);
 
-        if (m_PipelineLayout != VK_NULL_HANDLE)
-            vkDestroyPipelineLayout(device, m_PipelineLayout, nullptr);
+        // if (m_PipelineLayout != VK_NULL_HANDLE)
+        //     vkDestroyPipelineLayout(device, m_PipelineLayout, nullptr);
 
         if (m_VertShader != VK_NULL_HANDLE)
             vkDestroyShaderModule(device, m_VertShader, nullptr);
@@ -174,16 +174,17 @@ namespace Teacup
                 configInfo.colorBlendInfo;
         colorBlendInfo.pAttachments = &colorAttachment;
 
-        VkPipelineLayoutCreateInfo layoutInfo{};
+        /*VkPipelineLayoutCreateInfo layoutInfo{};
         layoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
 
-        if (!CheckVkSuccese(vkCreatePipelineLayout(
+        if (!CheckVkSuccess(vkCreatePipelineLayout(
             m_Device.GetVulkanDevice(),
             &layoutInfo,
             nullptr,
             &m_PipelineLayout))) {
             throw std::runtime_error("Failed to create pipeline layout");
         }
+        */
 
         VkGraphicsPipelineCreateInfo pipelineInfo{};
         pipelineInfo.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
@@ -198,14 +199,18 @@ namespace Teacup
         pipelineInfo.pDepthStencilState = &configInfo.depthStencilInfo;
         pipelineInfo.pDynamicState = nullptr;
 
-        pipelineInfo.layout = m_PipelineLayout;
+        if (configInfo.pipelineLayout == VK_NULL_HANDLE)
+            throw std::runtime_error("Pipeline layout is null");
+
+        pipelineInfo.layout = configInfo.pipelineLayout;
+
         pipelineInfo.renderPass = configInfo.renderPass;
         pipelineInfo.subpass = configInfo.subpass;
 
         pipelineInfo.basePipelineHandle = VK_NULL_HANDLE;
         pipelineInfo.basePipelineIndex = -1;
 
-        if (!CheckVkSuccese(vkCreateGraphicsPipelines(
+        if (!CheckVkSuccess(vkCreateGraphicsPipelines(
             m_Device.GetVulkanDevice(),
             VK_NULL_HANDLE,
             1,
@@ -227,7 +232,7 @@ namespace Teacup
 
         VkShaderModule shaderModule = VK_NULL_HANDLE;
 
-        if (!CheckVkSuccese(vkCreateShaderModule(
+        if (!CheckVkSuccess(vkCreateShaderModule(
             m_Device.GetVulkanDevice(),
             &createInfo,
             nullptr,

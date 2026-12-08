@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.25)
 project(TeacupEngine LANGUAGES CXX)
 
+option(TC_FORCE_SHADER_RECOMPILE
+       "Recompile all GLSL shaders on every build"
+       OFF)
+
 find_package(Vulkan REQUIRED)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -72,7 +76,9 @@ add_library(TeacupEngine SHARED ${ENGINE_SOURCES}
         TeacupEngine/src/Platform/Vulkan/VulkanRender.cpp
         TeacupEngine/src/Platform/Vulkan/VulkanRender.h
         TeacupEngine/src/Platform/Vulkan/VulkanSwapChain.cpp
-        TeacupEngine/src/Platform/Vulkan/VulkanSwapChain.h)
+        TeacupEngine/src/Platform/Vulkan/VulkanSwapChain.h
+        TeacupEngine/src/Platform/Vulkan/VulkanContext.cpp
+        TeacupEngine/src/Platform/Vulkan/VulkanContext.h)
 
 target_include_directories(TeacupEngine
     PUBLIC
@@ -143,15 +149,29 @@ endforeach()
 add_custom_target(CompileShaders ALL DEPENDS ${SHADER_SPV_FILES})
 add_dependencies(SandBox CompileShaders)
 
+if(TC_FORCE_SHADER_RECOMPILE AND SHADER_SPV_FILES)
+    add_custom_target(ForceRecompileShaders ALL
+        COMMAND ${CMAKE_COMMAND} -E remove -f ${SHADER_SPV_FILES}
+        COMMENT "Forcing shader recompilation"
+        VERBATIM
+    )
+
+    add_dependencies(CompileShaders ForceRecompileShaders)
+endif()
+
 if(SHADER_SPV_FILES)
-    add_custom_command(TARGET SandBox POST_BUILD
+    add_custom_target(CopyShaders ALL
         COMMAND ${CMAKE_COMMAND} -E make_directory
                 "$<TARGET_FILE_DIR:SandBox>/shaders"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
                 ${SHADER_SPV_FILES}
                 "$<TARGET_FILE_DIR:SandBox>/shaders"
+        DEPENDS CompileShaders
         COMMENT "Copying SPIR-V shaders next to SandBox.exe"
+        VERBATIM
     )
+
+    add_dependencies(SandBox CopyShaders)
 endif()
 
 add_custom_command(TARGET SandBox POST_BUILD
