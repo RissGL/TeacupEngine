@@ -11,7 +11,11 @@
 namespace Teacup
 {
     VulkanSwapChain::VulkanSwapChain(VulkanDevice &deviceRef, VkExtent2D extent)
-        : device{deviceRef}, windowExtent{extent}
+        : device{deviceRef}, m_WindowExtent{extent}
+    {
+        CreateSwapAndDepends();
+    }
+    void VulkanSwapChain::CreateSwapAndDepends()
     {
         CreateSwapChain();
         CreateImageViews();
@@ -19,38 +23,20 @@ namespace Teacup
         CreateDepthResources();
         CreateFramebuffers();
         CreateSyncObjects();
+        imagesInFlight.assign(imageCount(), VK_NULL_HANDLE);
+        currentFrame = 0;
     }
-
     VulkanSwapChain::~VulkanSwapChain()
     {
-        for (auto imageView: swapChainImageViews) {
-            vkDestroyImageView(device.GetVulkanDevice(), imageView, nullptr);
-        }
-        swapChainImageViews.clear();
+        DestroySwapAndDepends();
 
-        if (swapChain != nullptr) {
-            vkDestroySwapchainKHR(device.GetVulkanDevice(), swapChain, nullptr);
-            swapChain = nullptr;
-        }
+    }
 
-        for (int i = 0; i < depthImages.size(); i++) {
-            vkDestroyImageView(device.GetVulkanDevice(), depthImageViews[i], nullptr);
-            vkDestroyImage(device.GetVulkanDevice(), depthImages[i], nullptr);
-            vkFreeMemory(device.GetVulkanDevice(), depthImageMemorys[i], nullptr);
-        }
-
-        for (auto framebuffer: swapChainFramebuffers) {
-            vkDestroyFramebuffer(device.GetVulkanDevice(), framebuffer, nullptr);
-        }
-
-        vkDestroyRenderPass(device.GetVulkanDevice(), renderPass, nullptr);
-
-        // cleanup synchronization objects
-        for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-            vkDestroySemaphore(device.GetVulkanDevice(), renderFinishedSemaphores[i], nullptr);
-            vkDestroySemaphore(device.GetVulkanDevice(), imageAvailableSemaphores[i], nullptr);
-            vkDestroyFence(device.GetVulkanDevice(), inFlightFences[i], nullptr);
-        }
+    void VulkanSwapChain::RecreateSwapChain(VkExtent2D extent2d)
+    {
+        DestroySwapAndDepends();
+        m_WindowExtent=extent2d;
+        CreateSwapAndDepends();
     }
 
     VkResult VulkanSwapChain::AcquireNextImage(uint32_t *imageIndex)
@@ -93,7 +79,9 @@ namespace Teacup
         submitInfo.commandBufferCount = 1;
         submitInfo.pCommandBuffers = buffers;
 
-        VkSemaphore signalSemaphores[] = {renderFinishedSemaphores[currentFrame]};
+        VkSemaphore signalSemaphores[] = {
+            renderFinishedSemaphores[*imageIndex]
+        };
         submitInfo.signalSemaphoreCount = 1;
         submitInfo.pSignalSemaphores = signalSemaphores;
 
@@ -347,28 +335,104 @@ namespace Teacup
 
     void VulkanSwapChain::CreateSyncObjects()
     {
-        imageAvailableSemaphores.resize(MAX_FRAMES_IN_FLIGHT);
-        renderFinishedSemaphores.resize(MAX_FRAMES_IN_FLIGHT);
-        inFlightFences.resize(MAX_FRAMES_IN_FLIGHT);
-        imagesInFlight.resize(imageCount(), VK_NULL_HANDLE);
+        imageAvailableSemaphores.assign(MAX_FRAMES_IN_FLIGHT, VK_NULL_HANDLE);
+        inFlightFences.assign(MAX_FRAMES_IN_FLIGHT, VK_NULL_HANDLE);
+        renderFinishedSemaphores.assign(imageCount(), VK_NULL_HANDLE);
+        imagesInFlight.assign(imageCount(), VK_NULL_HANDLE);
 
-        VkSemaphoreCreateInfo semaphoreInfo = {};
+        VkSemaphoreCreateInfo semaphoreInfo{};
         semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
 
-        VkFenceCreateInfo fenceInfo = {};
+        VkFenceCreateInfo fenceInfo{};
         fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
         fenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
 
-        for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-            if (vkCreateSemaphore(device.GetVulkanDevice(), &semaphoreInfo, nullptr, &imageAvailableSemaphores[i]) !=
-                VK_SUCCESS ||
-                vkCreateSemaphore(device.GetVulkanDevice(), &semaphoreInfo, nullptr, &renderFinishedSemaphores[i]) !=
-                VK_SUCCESS ||
-                vkCreateFence(device.GetVulkanDevice(), &fenceInfo, nullptr, &inFlightFences[i]) != VK_SUCCESS) {
-                throw std::runtime_error("failed to create synchronization objects for a frame!");
-            }
+        for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
+        {
+            vkCreateSemaphore(
+                device.GetVulkanDevice(),
+                &semaphoreInfo,
+                nullptr,
+                &imageAvailableSemaphores[i]);
+
+            vkCreateFence(
+                device.GetVulkanDevice(),
+                &fenceInfo,
+                nullptr,
+                &inFlightFences[i]);
+        }
+
+        for (size_t i = 0; i < imageCount(); ++i)
+        {
+            vkCreateSemaphore(
+                device.GetVulkanDevice(),
+                &semaphoreInfo,
+                nullptr,
+                &renderFinishedSemaphores[i]);
         }
     }
+
+    void VulkanSwapChain::DestroySwapAndDepends()
+    {
+        vkDeviceWaitIdle(device.GetVulkanDevice());
+        for (auto buf:swapChainFramebuffers)
+        {
+            if (buf != VK_NULL_HANDLE)
+            {
+                vkDestroyFramebuffer(device.GetVulkanDevice(), buf, nullptr);
+                buf = VK_NULL_HANDLE;
+            }
+        }
+        swapChainFramebuffers.clear();
+        for (auto view: swapChainImageViews)
+        {
+            if (view != VK_NULL_HANDLE)
+            {
+                vkDestroyImageView(device.GetVulkanDevice(), view, nullptr);
+                view = VK_NULL_HANDLE;
+            }
+        }
+        swapChainImageViews.clear();
+        if (swapChain != nullptr)
+        {
+            vkDestroySwapchainKHR(device.GetVulkanDevice(), swapChain, nullptr);
+            swapChain = nullptr;
+        }
+        for (int i = 0; i < depthImages.size(); i++) {
+            vkDestroyImageView(device.GetVulkanDevice(), depthImageViews[i], nullptr);
+            vkDestroyImage(device.GetVulkanDevice(), depthImages[i], nullptr);
+            vkFreeMemory(device.GetVulkanDevice(), depthImageMemorys[i], nullptr);
+        }
+        vkDestroyRenderPass(device.GetVulkanDevice(), renderPass, nullptr);
+
+        for (auto semaphore : imageAvailableSemaphores)
+        {
+            if (semaphore != VK_NULL_HANDLE)
+                vkDestroySemaphore(
+                    device.GetVulkanDevice(), semaphore, nullptr);
+        }
+        imageAvailableSemaphores.clear();
+
+        for (auto semaphore : renderFinishedSemaphores)
+        {
+            if (semaphore != VK_NULL_HANDLE)
+                vkDestroySemaphore(
+                    device.GetVulkanDevice(), semaphore, nullptr);
+        }
+        renderFinishedSemaphores.clear();
+
+        for (auto fence : inFlightFences)
+        {
+            if (fence != VK_NULL_HANDLE)
+                vkDestroyFence(
+                    device.GetVulkanDevice(), fence, nullptr);
+        }
+        inFlightFences.clear();
+
+        imagesInFlight.clear();
+        currentFrame = 0;
+    }
+
 
     VkSurfaceFormatKHR VulkanSwapChain::ChooseSwapSurfaceFormat(
         const std::vector<VkSurfaceFormatKHR> &availableFormats)
@@ -409,7 +473,7 @@ namespace Teacup
         if (capabilities.currentExtent.width != std::numeric_limits<uint32_t>::max()) {
             return capabilities.currentExtent;
         } else {
-            VkExtent2D actualExtent = windowExtent;
+            VkExtent2D actualExtent = m_WindowExtent;
             actualExtent.width = std::max(
                 capabilities.minImageExtent.width,
                 std::min(capabilities.maxImageExtent.width, actualExtent.width));

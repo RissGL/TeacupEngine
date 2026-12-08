@@ -14,6 +14,11 @@ namespace Teacup
     {
     }
 
+    VulkanRender::~VulkanRender()
+    {
+        Shutdown();
+    }
+
     void VulkanRender::CreateCommandBuffers()
     {
         m_CommandBuffers.resize(m_SwapChain->imageCount());
@@ -87,6 +92,19 @@ namespace Teacup
             "shaders/simple.frag.spv",pipelineConfig);
     }
 
+    void VulkanRender::RecreateSwapChain(VkExtent2D extent)
+    {
+        vkDeviceWaitIdle(m_device.GetVulkanDevice());
+
+        m_CommandBuffers.clear();
+        m_Pipeline.reset();
+        m_SwapChain->RecreateSwapChain(extent);
+
+        CreatePipelineLayout();
+        CreatePipeline();
+        CreateCommandBuffers();
+    }
+
     void VulkanRender::Init()
     {
         m_SwapChain=CreateUniPtr<VulkanSwapChain>(m_device,m_Extent2D);
@@ -98,6 +116,29 @@ namespace Teacup
 
     void VulkanRender::Shutdown()
     {
+        if (m_device.GetVulkanDevice()!=VK_NULL_HANDLE) {
+            vkDeviceWaitIdle(m_device.GetVulkanDevice());
+        }
+        m_Pipeline.reset();
+
+        if (!m_CommandBuffers.empty())
+        {
+            vkFreeCommandBuffers(
+             m_device.GetVulkanDevice()
+             ,m_device.GetCommandPool(),
+             static_cast<uint32_t>(m_CommandBuffers.size()),
+             m_CommandBuffers.data());
+
+            m_CommandBuffers.clear();
+        }
+
+        if (m_PipelineLayout!=VK_NULL_HANDLE)
+        {
+            vkDestroyPipelineLayout(m_device.GetVulkanDevice(),m_PipelineLayout,nullptr);
+            m_PipelineLayout=VK_NULL_HANDLE;
+        }
+
+        m_SwapChain.reset();
     }
 
     void VulkanRender::BeginFrame()
@@ -110,20 +151,26 @@ namespace Teacup
 
     void VulkanRender::Draw()
     {
-        uint32_t imageIndex;
-        auto result=m_SwapChain->AcquireNextImage(&imageIndex);
-        if (!CheckVkSuccese(result)&&result!=VK_SUBOPTIMAL_KHR)
-        {
+        uint32_t imageIndex = 0;
+
+        VkResult result = m_SwapChain->AcquireNextImage(&imageIndex);
+
+        if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR)
             throw std::runtime_error("failed to acquire swapchain image");
-        }
+
         VkCommandBuffer commandBuffer = m_CommandBuffers[imageIndex];
 
         result = m_SwapChain->SubmitCommandBuffers(
             &commandBuffer,
             &imageIndex);
-        if (!CheckVkSuccese(result))
-        {
+
+        if (result != VK_SUCCESS)
             throw std::runtime_error("failed to submit command buffers");
-        }
+    }
+
+    void VulkanRender::OnWindowResized(uint32_t width, uint32_t height)
+    {
+        VkExtent2D actualExtent{width,height};
+        RecreateSwapChain(actualExtent);
     }
 }

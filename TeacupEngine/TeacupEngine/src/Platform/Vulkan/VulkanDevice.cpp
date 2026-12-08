@@ -58,12 +58,12 @@ namespace Teacup
 
     void VulkanDevice::Shutdown()
     {
+        vkDeviceWaitIdle(m_Device);
         if (m_CommandPool != VK_NULL_HANDLE) {
             vkDestroyCommandPool(m_Device, m_CommandPool, m_Allocator);
             m_CommandPool = VK_NULL_HANDLE;
         }
         if (m_Device != VK_NULL_HANDLE) {
-            vkDeviceWaitIdle(m_Device);
             vkDestroyDevice(m_Device, m_Allocator);
             m_Device = VK_NULL_HANDLE;
         }

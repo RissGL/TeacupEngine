@@ -33,7 +33,18 @@ namespace Teacup
     {
         if (result == VK_SUCCESS)
             return true;
+
+        if (result == VK_ERROR_OUT_OF_DATE_KHR ||
+        result == VK_SUBOPTIMAL_KHR)
+        {
+            TC_CORE_WARN(
+                "[vulkan] Swapchain out of date/suboptimal: {0}",
+                static_cast<int>(result));
+            return false;
+        }
+
         TC_CORE_WARN("[vulkan] Error: VkResult = {}", static_cast<int>(result));
+
         TC_ASSERT(result < 0);
         return false;
     }

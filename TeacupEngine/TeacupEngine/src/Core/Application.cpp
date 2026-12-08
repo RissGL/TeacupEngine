@@ -23,6 +23,8 @@ namespace Teacup
 
     Application::~Application()
     {
+        m_Render.reset();
+        m_VulkanDevice.reset();
     }
 
     void Application::Run()
@@ -62,6 +64,8 @@ namespace Teacup
             SDL_Delay(1);
         }
 
+        m_Render.reset();
+        m_VulkanDevice.reset();
         m_Window.reset();
         SDL_Quit();
     }
@@ -107,8 +111,13 @@ namespace Teacup
                 m_Running = false;
                 break;
             case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+                m_Window->HandleSDLWindowEvent(event);
+                break;
             case SDL_EVENT_WINDOW_RESIZED:
                 m_Window->HandleSDLWindowEvent(event);
+                m_Render->OnWindowResized(
+                    static_cast<uint32_t>(m_Window->GetWidth()),
+                    static_cast<uint32_t>(m_Window->GetHeight()));
                 break;
         }
     }

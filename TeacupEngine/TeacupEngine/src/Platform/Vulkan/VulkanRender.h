@@ -15,6 +15,7 @@ namespace Teacup
     {
         public:
         VulkanRender(VulkanDevice& device,VkExtent2D extent2D);
+        ~VulkanRender();
         VulkanRender(const VulkanRender&)=delete;
         VulkanRender& operator=(const VulkanRender&) = delete;
 
@@ -25,12 +26,16 @@ namespace Teacup
         void EndFrame();
 
         void Draw();
-        private:
+
+        void OnWindowResized(uint32_t width, uint32_t height);
+
+    private:
 
         void CreateRenderPass();
         void CreateCommandBuffers();
         void CreatePipelineLayout();
         void CreatePipeline();
+        void RecreateSwapChain(VkExtent2D extent);
 
         VkExtent2D m_Extent2D;
         VulkanDevice& m_device;

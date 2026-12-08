@@ -22,6 +22,8 @@ namespace Teacup
 
         ~VulkanSwapChain();
 
+        void RecreateSwapChain(VkExtent2D newExtent);
+
         VulkanSwapChain(const VulkanSwapChain &) = delete;
 
         void operator=(const VulkanSwapChain &) = delete;
@@ -60,6 +62,9 @@ namespace Teacup
 
         void CreateSyncObjects();
 
+        void DestroySwapAndDepends();
+        void CreateSwapAndDepends();
+
         // Helper functions
         VkSurfaceFormatKHR ChooseSwapSurfaceFormat(
             const std::vector<VkSurfaceFormatKHR> &availableFormats);
@@ -83,7 +88,7 @@ namespace Teacup
         std::vector<VkImageView> swapChainImageViews;
 
         VulkanDevice &device;
-        VkExtent2D windowExtent;
+        VkExtent2D m_WindowExtent;
 
         VkSwapchainKHR swapChain;
 
