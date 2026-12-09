@@ -20,6 +20,13 @@ set(SPDLOG_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/TeacupEngine/vendor/spdlog/i
 set(SDL3_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/TeacupEngine/vendor/SDL3")
 set(SDL3_DLL "${SDL3_ROOT}/lib/x64/SDL3.dll")
 set(IMGUI_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/TeacupEngine/vendor/imgui/imgui-1.93.1")
+set(GLM_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/TeacupEngine/vendor/glm")
+
+# GLM is header-only here: don't build its tests, install rules, or static library.
+set(GLM_BUILD_LIBRARY OFF CACHE BOOL "" FORCE)
+set(GLM_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(GLM_BUILD_INSTALL OFF CACHE BOOL "" FORCE)
+add_subdirectory("${GLM_ROOT}" glm)
 
 add_library(SDL3::SDL3 SHARED IMPORTED)
 set_target_properties(SDL3::SDL3 PROPERTIES
@@ -78,7 +85,9 @@ add_library(TeacupEngine SHARED ${ENGINE_SOURCES}
         TeacupEngine/src/Platform/Vulkan/VulkanSwapChain.cpp
         TeacupEngine/src/Platform/Vulkan/VulkanSwapChain.h
         TeacupEngine/src/Platform/Vulkan/VulkanContext.cpp
-        TeacupEngine/src/Platform/Vulkan/VulkanContext.h)
+        TeacupEngine/src/Platform/Vulkan/VulkanContext.h
+        TeacupEngine/src/Platform/Vulkan/TeaModel.cpp
+        TeacupEngine/src/Platform/Vulkan/TeaModel.h)
 
 target_include_directories(TeacupEngine
     PUBLIC
@@ -94,7 +103,13 @@ target_compile_definitions(TeacupEngine
     PRIVATE TC_BUILD_DLL
 )
 
-target_link_libraries(TeacupEngine PUBLIC SDL3::SDL3 PRIVATE imgui)
+target_link_libraries(TeacupEngine
+    PUBLIC
+        SDL3::SDL3
+        glm::glm-header-only
+    PRIVATE
+        imgui
+)
 
 add_executable(SandBox
     "${CMAKE_CURRENT_SOURCE_DIR}/SandBox/Sandbox.cpp"

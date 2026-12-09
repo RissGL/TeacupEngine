@@ -1,0 +1,45 @@
+//
+// Created by 30205 on 2026/12/9.
+//
+
+#ifndef TEACUPENGINE_TEAMODEL_H
+#define TEACUPENGINE_TEAMODEL_H
+
+#define GLM_FORCE_RADIANS
+#define GLM_FORCE_DEPTH_ZERO_TO_ONE
+
+#include "VulkanDevice.h"
+#include "Tcpch.h"
+#include <glm/glm.hpp>
+
+namespace Teacup
+{
+    class TeaModel
+    {
+    public:
+        struct Vertex
+        {
+           glm::vec2 position;
+            static std::vector<VkVertexInputBindingDescription> GetBindingDescriptions() ;
+            static std::vector<VkVertexInputAttributeDescription> GetAttributeDescriptions() ;
+        };
+
+        TeaModel(VulkanDevice &device, std::vector<Vertex> &vertices);
+        ~TeaModel();
+
+        TeaModel(const TeaModel &)=delete;
+        void operator=(const TeaModel &)=delete;
+
+        void bind(VkCommandBuffer commandBuffer);
+        void draw(VkCommandBuffer commandBuffer);
+    private:
+        void CreateVertexBuffer(const std::vector <Vertex> &vertices);
+
+        VulkanDevice &m_Device;
+        VkBuffer m_VertexBuffer;
+        VkDeviceMemory m_VertexBufferMemory;
+        uint32_t m_VertexCount;
+    };
+} // Teacup
+
+#endif //TEACUPENGINE_TEAMODEL_H
