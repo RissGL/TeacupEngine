@@ -17,16 +17,14 @@ namespace Teacup
 
     std::vector<VkVertexInputAttributeDescription> VulkanMesh::Vertex::GetAttributeDescriptions()
     {
-        std::vector<VkVertexInputAttributeDescription> attributeDescriptions(1);
-
-        attributeDescriptions[0].binding=0;
-        attributeDescriptions[0].location=0;
-        attributeDescriptions[0].format=VK_FORMAT_R32G32_SFLOAT;
-        attributeDescriptions[0].offset=0;
-        return attributeDescriptions;
+        //location,binding,format,offset
+        return std::vector<VkVertexInputAttributeDescription>{
+            {0, 0, VK_FORMAT_R32G32_SFLOAT,offsetof(Vertex, position)},
+            {1, 0, VK_FORMAT_R32G32B32_SFLOAT,offsetof(Vertex, color)}
+        };
     }
 
-    VulkanMesh::VulkanMesh(VulkanDevice &device, std::vector<Vertex> &vertices):m_Device(device)
+    VulkanMesh::VulkanMesh(VulkanDevice &device, const std::vector<Vertex> &vertices):m_Device(device)
     {
         CreateVertexBuffer(vertices);
     }
@@ -57,14 +55,14 @@ namespace Teacup
     }
 
 
-    void VulkanMesh::bind(VkCommandBuffer commandBuffer)
+    void VulkanMesh::Bind(VkCommandBuffer commandBuffer)
     {
         VkBuffer buffers[]={m_VertexBuffer};
         VkDeviceSize offsets[]={0};
         vkCmdBindVertexBuffers(commandBuffer, 0, 1, buffers, offsets);
     }
 
-    void VulkanMesh::draw(VkCommandBuffer commandBuffer)
+    void VulkanMesh::Draw(VkCommandBuffer commandBuffer)
     {
         vkCmdDraw(commandBuffer, m_VertexCount, 1, 0,0);
     }

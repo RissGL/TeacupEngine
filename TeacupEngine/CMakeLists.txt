@@ -87,7 +87,7 @@ add_library(TeacupEngine SHARED ${ENGINE_SOURCES}
         TeacupEngine/src/Platform/Vulkan/VulkanContext.cpp
         TeacupEngine/src/Platform/Vulkan/VulkanContext.h
         TeacupEngine/src/Platform/Vulkan/VulkanMesh.cpp
-        TeacupEngine/src/Platform/Vulkan/TeaMesh.h)
+        TeacupEngine/src/Platform/Vulkan/VulkanMesh.h)
 
 target_include_directories(TeacupEngine
     PUBLIC

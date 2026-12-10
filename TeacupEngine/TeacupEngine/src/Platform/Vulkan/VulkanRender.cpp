@@ -10,7 +10,7 @@ namespace Teacup
     {
     }
 
-    VulkanRender::VulkanRender(VulkanDevice &device, VkExtent2D extent2D):m_device(device),m_Extent2D(extent2D)
+    VulkanRender::VulkanRender(VulkanDevice &device, VkExtent2D extent2D):m_Device(device),m_Extent2D(extent2D)
     {
     }
 
@@ -25,12 +25,12 @@ namespace Teacup
         VkCommandBufferAllocateInfo cmdBufAllocInfo = {};
         cmdBufAllocInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
         cmdBufAllocInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-        cmdBufAllocInfo.commandPool = m_device.GetCommandPool();
+        cmdBufAllocInfo.commandPool = m_Device.GetCommandPool();
 
         cmdBufAllocInfo.commandBufferCount =
                 static_cast<uint32_t>(m_CommandBuffers.size());
         if (!CheckVkSuccess(vkAllocateCommandBuffers
-                (m_device.GetVulkanDevice(), &cmdBufAllocInfo, m_CommandBuffers.data())) != VK_SUCCESS) {
+                (m_Device.GetVulkanDevice(), &cmdBufAllocInfo, m_CommandBuffers.data())) != VK_SUCCESS) {
             throw std::runtime_error("failed to allocate command buffers");
         }
 
@@ -59,7 +59,8 @@ namespace Teacup
 
             vkCmdBeginRenderPass(m_CommandBuffers[i], &renderPassBeginInfo, VK_SUBPASS_CONTENTS_INLINE);
             m_Pipeline->Bind(m_CommandBuffers[i]);
-            vkCmdDraw(m_CommandBuffers[i], 3, 1, 0, 0);
+            m_Mesh->Bind(m_CommandBuffers[i]);
+            m_Mesh->Draw(m_CommandBuffers[i]);
             vkCmdEndRenderPass(m_CommandBuffers[i]);
 
             if (!CheckVkSuccess(vkEndCommandBuffer(m_CommandBuffers[i])))
@@ -78,7 +79,7 @@ namespace Teacup
         pif.pSetLayouts = nullptr;
         pif.pushConstantRangeCount=0;
         pif.pPushConstantRanges = nullptr;
-        if (!CheckVkSuccess(vkCreatePipelineLayout(m_device.GetVulkanDevice(),&pif,nullptr,&m_PipelineLayout))!=VK_SUCCESS)
+        if (!CheckVkSuccess(vkCreatePipelineLayout(m_Device.GetVulkanDevice(),&pif,nullptr,&m_PipelineLayout))!=VK_SUCCESS)
             TC_CORE_ERROR("vkCreatePipelineLayout failed");
     }
 
@@ -88,13 +89,13 @@ namespace Teacup
         pipelineConfig.renderPass = m_SwapChain->getRenderPass();
         pipelineConfig.pipelineLayout =m_PipelineLayout;
         pipelineConfig.subpass = 0;
-        m_Pipeline=CreateUniPtr<VulkanPipeline>(m_device,"shaders/simple.vert.spv",
+        m_Pipeline=CreateUniPtr<VulkanPipeline>(m_Device,"shaders/simple.vert.spv",
             "shaders/simple.frag.spv",pipelineConfig);
     }
 
     void VulkanRender::RecreateSwapChain(VkExtent2D extent)
     {
-        vkDeviceWaitIdle(m_device.GetVulkanDevice());
+        vkDeviceWaitIdle(m_Device.GetVulkanDevice());
 
         m_CommandBuffers.clear();
         m_Pipeline.reset();
@@ -107,25 +108,36 @@ namespace Teacup
 
     void VulkanRender::Init()
     {
-        m_SwapChain=CreateUniPtr<VulkanSwapChain>(m_device,m_Extent2D);
+        m_SwapChain=CreateUniPtr<VulkanSwapChain>(m_Device,m_Extent2D);
         CreateRenderPass();
         CreatePipelineLayout();
         CreatePipeline();
+
+        std::vector<VulkanMesh::Vertex> vertices =
+        {
+            {{0.0f, -0.5}, {0.0f, 0.0f, 1.0f}},
+            {{-0.5f, 0.5f}, {1.0f, 0.0f, 0.0f}},
+            {{0.5f, 0.5f}, {0.0f, 1.0f, 0.0f}}
+        };
+
+        LoadMesh(vertices);
+
         CreateCommandBuffers();
     }
 
     void VulkanRender::Shutdown()
     {
-        if (m_device.GetVulkanDevice()!=VK_NULL_HANDLE) {
-            vkDeviceWaitIdle(m_device.GetVulkanDevice());
+        if (m_Device.GetVulkanDevice()!=VK_NULL_HANDLE) {
+            vkDeviceWaitIdle(m_Device.GetVulkanDevice());
         }
+        m_Mesh.reset();
         m_Pipeline.reset();
 
         if (!m_CommandBuffers.empty())
         {
             vkFreeCommandBuffers(
-             m_device.GetVulkanDevice()
-             ,m_device.GetCommandPool(),
+             m_Device.GetVulkanDevice()
+             ,m_Device.GetCommandPool(),
              static_cast<uint32_t>(m_CommandBuffers.size()),
              m_CommandBuffers.data());
 
@@ -134,7 +146,7 @@ namespace Teacup
 
         if (m_PipelineLayout!=VK_NULL_HANDLE)
         {
-            vkDestroyPipelineLayout(m_device.GetVulkanDevice(),m_PipelineLayout,nullptr);
+            vkDestroyPipelineLayout(m_Device.GetVulkanDevice(),m_PipelineLayout,nullptr);
             m_PipelineLayout=VK_NULL_HANDLE;
         }
 
@@ -172,5 +184,10 @@ namespace Teacup
     {
         VkExtent2D actualExtent{width,height};
         RecreateSwapChain(actualExtent);
+    }
+
+    void VulkanRender::LoadMesh(std::vector<VulkanMesh::Vertex>& vertices)
+    {
+        m_Mesh=CreateUniPtr<VulkanMesh>(m_Device,vertices);
     }
 }

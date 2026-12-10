@@ -19,19 +19,20 @@ namespace Teacup
     public:
         struct Vertex
         {
-           glm::vec2 position;
+            glm::vec2 position;
+            glm::vec3 color;
             static std::vector<VkVertexInputBindingDescription> GetBindingDescriptions() ;
             static std::vector<VkVertexInputAttributeDescription> GetAttributeDescriptions() ;
         };
 
-        VulkanMesh(VulkanDevice &device, std::vector<Vertex> &vertices);
+        VulkanMesh(VulkanDevice &device, const std::vector<Vertex> &vertices);
         ~VulkanMesh();
 
         VulkanMesh(const VulkanMesh &)=delete;
         void operator=(const VulkanMesh &)=delete;
 
-        void bind(VkCommandBuffer commandBuffer);
-        void draw(VkCommandBuffer commandBuffer);
+        void Bind(VkCommandBuffer commandBuffer);
+        void Draw(VkCommandBuffer commandBuffer);
     private:
         void CreateVertexBuffer(const std::vector <Vertex> &vertices);
 

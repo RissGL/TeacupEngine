@@ -8,6 +8,7 @@
 #include "VulkanPipeline.h"
 #include "VulkanSwapChain.h"
 #include "Tcpch.h"
+#include "VulkanMesh.h"
 
 namespace Teacup
 {
@@ -29,6 +30,8 @@ namespace Teacup
 
         void OnWindowResized(uint32_t width, uint32_t height);
 
+        //测试占位
+        void LoadMesh(std::vector<VulkanMesh::Vertex>& vertices);
     private:
 
         void CreateRenderPass();
@@ -40,12 +43,13 @@ namespace Teacup
 
 
         VkExtent2D m_Extent2D;
-        VulkanDevice& m_device;
+        VulkanDevice& m_Device;
         VkPipelineLayout m_PipelineLayout = VK_NULL_HANDLE;
         VkRenderPass m_renderPass=VK_NULL_HANDLE;
 
         UniPtr<VulkanSwapChain> m_SwapChain;
         UniPtr<VulkanPipeline> m_Pipeline;
+        UniPtr<VulkanMesh> m_Mesh;
         std::vector<VkCommandBuffer> m_CommandBuffers;
     };
 }

@@ -38,8 +38,6 @@ namespace Teacup
         explicit VulkanDevice(VulkanContext& context);
         ~VulkanDevice();
 
-        void CreateBuffer(uint64_t uint64, __resharper_unknown_type * data);
-
         VulkanDevice(const VulkanDevice&) = delete;
         VulkanDevice& operator=(const VulkanDevice&) = delete;
 
