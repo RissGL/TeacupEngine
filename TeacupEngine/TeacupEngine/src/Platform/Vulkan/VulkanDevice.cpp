@@ -310,6 +310,34 @@ namespace Teacup
         vkBindImageMemory(m_Device, image, imageMemory, 0);
     }
 
+    void VulkanDevice::CreateBuffer(VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties,
+        VkBuffer&buffer, VkDeviceMemory&bufferMemory)
+    {
+        VkBufferCreateInfo bufferInfo{};
+        bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+        bufferInfo.size = size;
+        bufferInfo.usage = usage;
+        bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+
+        if (!CheckVkSuccess(vkCreateBuffer(m_Device, &bufferInfo, nullptr, &buffer))) {
+            throw std::runtime_error("Failed to create buffer");
+        }
+
+        VkMemoryRequirements memRequirements;
+        vkGetBufferMemoryRequirements(m_Device, buffer, &memRequirements);
+
+        VkMemoryAllocateInfo allocInfo{};
+        allocInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+        allocInfo.allocationSize = memRequirements.size;
+        allocInfo.memoryTypeIndex = FindMemoryType(memRequirements.memoryTypeBits, properties);
+
+        if (!CheckVkSuccess(vkAllocateMemory(m_Device, &allocInfo, nullptr, &bufferMemory))) {
+            std::runtime_error("Failed to allocate buffer memory");
+        }
+
+        vkBindBufferMemory(m_Device, buffer, bufferMemory, 0);
+    }
+
     void VulkanDevice::CreateCommandPool()
     {
         VkCommandPoolCreateInfo poolInfo{};

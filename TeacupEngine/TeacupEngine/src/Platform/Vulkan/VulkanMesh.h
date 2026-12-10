@@ -14,7 +14,7 @@
 
 namespace Teacup
 {
-    class TeaModel
+    class VulkanMesh
     {
     public:
         struct Vertex
@@ -24,11 +24,11 @@ namespace Teacup
             static std::vector<VkVertexInputAttributeDescription> GetAttributeDescriptions() ;
         };
 
-        TeaModel(VulkanDevice &device, std::vector<Vertex> &vertices);
-        ~TeaModel();
+        VulkanMesh(VulkanDevice &device, std::vector<Vertex> &vertices);
+        ~VulkanMesh();
 
-        TeaModel(const TeaModel &)=delete;
-        void operator=(const TeaModel &)=delete;
+        VulkanMesh(const VulkanMesh &)=delete;
+        void operator=(const VulkanMesh &)=delete;
 
         void bind(VkCommandBuffer commandBuffer);
         void draw(VkCommandBuffer commandBuffer);

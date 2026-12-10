@@ -5,6 +5,7 @@
 #ifndef TEACUPENGINE_VULKAN_DEVICE_H
 #define TEACUPENGINE_VULKAN_DEVICE_H
 
+#include <complex.h>
 #include <vulkan/vulkan.h>
 
 #include "Tcpch.h"
@@ -36,6 +37,8 @@ namespace Teacup
     public:
         explicit VulkanDevice(VulkanContext& context);
         ~VulkanDevice();
+
+        void CreateBuffer(uint64_t uint64, __resharper_unknown_type * data);
 
         VulkanDevice(const VulkanDevice&) = delete;
         VulkanDevice& operator=(const VulkanDevice&) = delete;
@@ -96,6 +99,12 @@ namespace Teacup
             VkImage& image,
             VkDeviceMemory& imageMemory) const;
 
+        void CreateBuffer(
+            VkDeviceSize size,
+            VkBufferUsageFlags usage,
+            VkMemoryPropertyFlags properties,
+            VkBuffer &buffer,
+            VkDeviceMemory &bufferMemory);
     private:
         void PickPhysicalDevice();
         void CreateLogicalDevice();

@@ -4,7 +4,7 @@
 
 #include "VulkanPipeline.h"
 #include <fstream>
-
+#include "VulkanMesh.h"
 namespace Teacup
 {
     VulkanPipeline::VulkanPipeline(
@@ -156,9 +156,15 @@ namespace Teacup
         shaderStages[1].module = m_FragShader;
         shaderStages[1].pName = "main";
 
+        auto bindingDes=VulkanMesh::Vertex::GetBindingDescriptions();
+        auto attributeDes=VulkanMesh::Vertex::GetAttributeDescriptions();
         VkPipelineVertexInputStateCreateInfo vertexInputInfo{};
         vertexInputInfo.sType =
                 VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
+        vertexInputInfo.vertexBindingDescriptionCount =static_cast<uint32_t>(bindingDes.size());
+        vertexInputInfo.vertexAttributeDescriptionCount=static_cast<uint32_t>(attributeDes.size());
+        vertexInputInfo.pVertexBindingDescriptions = bindingDes.data();
+        vertexInputInfo.pVertexAttributeDescriptions = attributeDes.data();
 
         VkViewport viewport = configInfo.viewport;
         VkRect2D scissor = configInfo.scissor;
