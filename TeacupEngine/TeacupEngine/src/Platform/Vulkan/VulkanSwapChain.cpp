@@ -19,7 +19,10 @@ namespace Teacup
     {
         CreateSwapChain();
         CreateImageViews();
-        CreateRenderPass();
+        //CreateRenderPass();
+
+        m_RenderPass=CreateUniPtr<VulkanRenderPass>(device,GetSwapChainImageFormat(),FindDepthFormat());
+
         CreateDepthResources();
         CreateFramebuffers();
         CreateSyncObjects();
@@ -196,9 +199,10 @@ namespace Teacup
         }
     }
 
-    void VulkanSwapChain::CreateRenderPass()
+    /*void VulkanSwapChain::CreateRenderPass()
     {
-        VkAttachmentDescription depthAttachment{};
+
+        /*VkAttachmentDescription depthAttachment{};
         depthAttachment.format = FindDepthFormat();
         depthAttachment.samples = VK_SAMPLE_COUNT_1_BIT;
         depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
@@ -213,7 +217,7 @@ namespace Teacup
         depthAttachmentRef.layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
 
         VkAttachmentDescription colorAttachment = {};
-        colorAttachment.format = getSwapChainImageFormat();
+        colorAttachment.format = GetSwapChainImageFormat();
         colorAttachment.samples = VK_SAMPLE_COUNT_1_BIT;
         colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
         colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
@@ -253,10 +257,11 @@ namespace Teacup
         renderPassInfo.dependencyCount = 1;
         renderPassInfo.pDependencies = &dependency;
 
-        if (vkCreateRenderPass(device.GetVulkanDevice(), &renderPassInfo, nullptr, &renderPass) != VK_SUCCESS) {
+        if (vkCreateRenderPass(device.GetVulkanDevice(), &renderPassInfo, nullptr, &m_RenderPass) != VK_SUCCESS) {
             throw std::runtime_error("failed to create render pass!");
-        }
+        }#1#
     }
+    */
 
     void VulkanSwapChain::CreateFramebuffers()
     {
@@ -267,7 +272,7 @@ namespace Teacup
             VkExtent2D swapChainExtent = getSwapChainExtent();
             VkFramebufferCreateInfo framebufferInfo = {};
             framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-            framebufferInfo.renderPass = renderPass;
+            framebufferInfo.renderPass = m_RenderPass->GetRenderPass();
             framebufferInfo.attachmentCount = static_cast<uint32_t>(attachments.size());
             framebufferInfo.pAttachments = attachments.data();
             framebufferInfo.width = swapChainExtent.width;
@@ -403,7 +408,8 @@ namespace Teacup
             vkDestroyImage(device.GetVulkanDevice(), depthImages[i], nullptr);
             vkFreeMemory(device.GetVulkanDevice(), depthImageMemorys[i], nullptr);
         }
-        vkDestroyRenderPass(device.GetVulkanDevice(), renderPass, nullptr);
+
+        m_RenderPass.reset();
 
         for (auto semaphore : imageAvailableSemaphores)
         {

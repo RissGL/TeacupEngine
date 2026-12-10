@@ -44,7 +44,7 @@ namespace Teacup
             }
             VkRenderPassBeginInfo renderPassBeginInfo = {};
             renderPassBeginInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-            renderPassBeginInfo.renderPass = m_SwapChain->getRenderPass();
+            renderPassBeginInfo.renderPass = m_SwapChain->GetRenderPass();
             renderPassBeginInfo.framebuffer = m_SwapChain->getFrameBuffer(i);
 
             renderPassBeginInfo.renderArea.offset = { 0, 0 };
@@ -86,7 +86,7 @@ namespace Teacup
     void VulkanRender::CreatePipeline()
     {
         auto pipelineConfig=VulkanPipeline::DefaultPipelineConfigInfo(m_SwapChain->width(),m_SwapChain->height());
-        pipelineConfig.renderPass = m_SwapChain->getRenderPass();
+        pipelineConfig.renderPass = m_SwapChain->GetRenderPass();
         pipelineConfig.pipelineLayout =m_PipelineLayout;
         pipelineConfig.subpass = 0;
         m_Pipeline=CreateUniPtr<VulkanPipeline>(m_Device,"shaders/simple.vert.spv",

@@ -8,8 +8,8 @@
 #define SDL_MAIN_HANDLED
 #include <SDL3/SDL_main.h>
 #include "Layer/TestLayer.h"
-#include "Platform/Vulkan/VulkanContext.h"
-#include "Platform/Vulkan/VulkanDevice.h"
+#include "Platform/Vulkan/Base/VulkanContext.h"
+#include "Platform/Vulkan/Base/VulkanDevice.h"
 #include "Platform/Vulkan/VulkanRender.h"
 
 namespace Teacup

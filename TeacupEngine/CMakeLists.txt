@@ -76,18 +76,22 @@ add_library(TeacupEngine SHARED ${ENGINE_SOURCES}
         TeacupEngine/src/Core/Layer/TestLayer.h
         TeacupEngine/src/UI/Theme/EditorStyle.cpp
         TeacupEngine/src/UI/Theme/EditorStyle.h
-        TeacupEngine/src/Platform/Vulkan/VulkanDevice.cpp
-        TeacupEngine/src/Platform/Vulkan/VulkanDevice.h
+        TeacupEngine/src/Platform/Vulkan/Base/VulkanDevice.cpp
+        TeacupEngine/src/Platform/Vulkan/Base/VulkanDevice.h
         TeacupEngine/src/Platform/Vulkan/VulkanPipeline.cpp
         TeacupEngine/src/Platform/Vulkan/VulkanPipeline.h
         TeacupEngine/src/Platform/Vulkan/VulkanRender.cpp
         TeacupEngine/src/Platform/Vulkan/VulkanRender.h
         TeacupEngine/src/Platform/Vulkan/VulkanSwapChain.cpp
         TeacupEngine/src/Platform/Vulkan/VulkanSwapChain.h
-        TeacupEngine/src/Platform/Vulkan/VulkanContext.cpp
-        TeacupEngine/src/Platform/Vulkan/VulkanContext.h
+        TeacupEngine/src/Platform/Vulkan/Base/VulkanContext.cpp
+        TeacupEngine/src/Platform/Vulkan/Base/VulkanContext.h
         TeacupEngine/src/Platform/Vulkan/VulkanMesh.cpp
-        TeacupEngine/src/Platform/Vulkan/VulkanMesh.h)
+        TeacupEngine/src/Platform/Vulkan/VulkanMesh.h
+        TeacupEngine/src/Platform/Vulkan/VulkanFrameBufferSet.cpp
+        TeacupEngine/src/Platform/Vulkan/VulkanFrameBufferSet.h
+        TeacupEngine/src/Platform/Vulkan/VulkanRenderPass.cpp
+        TeacupEngine/src/Platform/Vulkan/VulkanRenderPass.h)
 
 target_include_directories(TeacupEngine
     PUBLIC

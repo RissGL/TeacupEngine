@@ -5,10 +5,11 @@
 #ifndef TEACUPENGINE_VULKANSWAPCHAIN_H
 #define TEACUPENGINE_VULKANSWAPCHAIN_H
 
-#include "VulkanDevice.h"
+#include "Base/VulkanDevice.h"
 #include <vulkan/vulkan.h>
 
 #include "Tcpch.h"
+#include "VulkanRenderPass.h"
 
 namespace Teacup
 {
@@ -26,13 +27,13 @@ namespace Teacup
 
         VulkanSwapChain(const VulkanSwapChain &) = delete;
 
-        void operator=(const VulkanSwapChain &) = delete;
+        VulkanSwapChain& operator=(const VulkanSwapChain &) = delete;
 
         VkFramebuffer getFrameBuffer(int index) { return swapChainFramebuffers[index]; }
-        VkRenderPass getRenderPass() { return renderPass; }
+        VkRenderPass GetRenderPass() { return m_RenderPass->GetRenderPass(); }
         VkImageView getImageView(int index) { return swapChainImageViews[index]; }
         size_t imageCount() { return swapChainImages.size(); }
-        VkFormat getSwapChainImageFormat() { return swapChainImageFormat; }
+        VkFormat GetSwapChainImageFormat() { return swapChainImageFormat; }
         VkExtent2D getSwapChainExtent() { return swapChainExtent; }
         uint32_t width() { return swapChainExtent.width; }
         uint32_t height() { return swapChainExtent.height; }
@@ -56,7 +57,7 @@ namespace Teacup
 
         void CreateDepthResources();
 
-        void CreateRenderPass();
+        //void CreateRenderPass();
 
         void CreateFramebuffers();
 
@@ -79,7 +80,7 @@ namespace Teacup
         VkExtent2D swapChainExtent;
 
         std::vector<VkFramebuffer> swapChainFramebuffers;
-        VkRenderPass renderPass;
+        UniPtr<VulkanRenderPass> m_RenderPass;
 
         std::vector<VkImage> depthImages;
         std::vector<VkDeviceMemory> depthImageMemorys;
