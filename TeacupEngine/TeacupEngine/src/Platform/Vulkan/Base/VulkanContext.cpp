@@ -12,10 +12,10 @@
 
 namespace Teacup
 {
-    bool CheckVkSuccess(VkResult result)
+    bool IsVkError(VkResult result)
     {
         if (result == VK_SUCCESS)
-            return true;
+            return false;
 
         if (result == VK_ERROR_OUT_OF_DATE_KHR ||
             result == VK_SUBOPTIMAL_KHR)
@@ -23,7 +23,7 @@ namespace Teacup
             TC_CORE_WARN(
                 "[vulkan] Swapchain out of date/suboptimal: {0}",
                 static_cast<int>(result));
-            return false;
+            return true;
         }
 
         TC_CORE_ERROR(
@@ -168,7 +168,7 @@ namespace Teacup
         const VkResult result = vkCreateInstance(
             &createInfo, nullptr, &m_Instance);
 
-        if (!CheckVkSuccess(result))
+        if (IsVkError(result))
             throw std::runtime_error("Failed to create Vulkan instance");
     }
 
@@ -200,7 +200,7 @@ namespace Teacup
         const VkResult result = CreateDebugUtilsMessengerEXT(
             m_Instance, &createInfo, nullptr, &m_DebugMessenger);
 
-        if (!CheckVkSuccess(result))
+        if (IsVkError(result))
         {
             TC_CORE_ERROR(
                 "Failed to set up debug messenger: {0}",

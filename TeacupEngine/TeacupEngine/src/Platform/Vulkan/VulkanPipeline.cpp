@@ -183,7 +183,7 @@ namespace Teacup
         /*VkPipelineLayoutCreateInfo layoutInfo{};
         layoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
 
-        if (!CheckVkSuccess(vkCreatePipelineLayout(
+        if (IsVkError(vkCreatePipelineLayout(
             m_Device.GetVulkanDevice(),
             &layoutInfo,
             nullptr,
@@ -216,7 +216,7 @@ namespace Teacup
         pipelineInfo.basePipelineHandle = VK_NULL_HANDLE;
         pipelineInfo.basePipelineIndex = -1;
 
-        if (!CheckVkSuccess(vkCreateGraphicsPipelines(
+        if (IsVkError(vkCreateGraphicsPipelines(
             m_Device.GetVulkanDevice(),
             VK_NULL_HANDLE,
             1,
@@ -238,7 +238,7 @@ namespace Teacup
 
         VkShaderModule shaderModule = VK_NULL_HANDLE;
 
-        if (!CheckVkSuccess(vkCreateShaderModule(
+        if (IsVkError(vkCreateShaderModule(
             m_Device.GetVulkanDevice(),
             &createInfo,
             nullptr,

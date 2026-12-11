@@ -38,6 +38,7 @@ namespace Teacup
         void CreateCommandBuffers();
         void CreatePipelineLayout();
         void CreatePipeline();
+        void CreateFramebuffers();
         void RecreateSwapChain(VkExtent2D extent);
 
 
@@ -45,9 +46,10 @@ namespace Teacup
         VkExtent2D m_Extent2D;
         VulkanDevice& m_Device;
         VkPipelineLayout m_PipelineLayout = VK_NULL_HANDLE;
-        VkRenderPass m_renderPass=VK_NULL_HANDLE;
 
         UniPtr<VulkanSwapChain> m_SwapChain;
+        UniPtr<VulkanFrameBufferSet> m_FrameBufferSet;
+        UniPtr<VulkanRenderPass> m_RenderPass;
         UniPtr<VulkanPipeline> m_Pipeline;
         UniPtr<VulkanMesh> m_Mesh;
         std::vector<VkCommandBuffer> m_CommandBuffers;

@@ -11,7 +11,7 @@
 
 namespace Teacup
 {
-    bool CheckVkSuccess(VkResult result);
+    bool IsVkError(VkResult result);
 
     class VulkanContext
     {

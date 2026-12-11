@@ -4,17 +4,36 @@
 
 #ifndef TEACUPENGINE_VULKANFRAMEBUFFER_H
 #define TEACUPENGINE_VULKANFRAMEBUFFER_H
-
+#include "Base/VulkanDevice.h"
+#include "Tcpch.h"
 
 namespace Teacup
 {
+    class VulkanSwapChain;
+    class VulkanRenderPass;
     class VulkanFrameBufferSet
     {
     public:
-    void Create();
-    void ReCreate();
+        VulkanFrameBufferSet(VulkanSwapChain& swapChain,VulkanDevice& device,VulkanRenderPass& renderPass);
+        ~VulkanFrameBufferSet();
 
+        VkFramebuffer GetFramebuffer(int index){return m_FrameBuffers[index];};
+        void Create();
+        void Destroy();
+
+        std::vector<VkFramebuffer>& GetFrameBuffers(){return m_FrameBuffers;}
     private:
+        void CreateDepthResources();
+        void CreateFrameBuffers();
+
+        VulkanDevice& m_Device;
+        VulkanRenderPass& m_RenderPass;
+        VulkanSwapChain& m_SwapChain;
+
+        std::vector<VkFramebuffer> m_FrameBuffers;
+        std::vector<VkImage> depthImages;
+        std::vector<VkImageView> depthImageViews;
+        std::vector<VkDeviceMemory> depthImageMemorys;
     };
 }
 

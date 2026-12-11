@@ -116,7 +116,7 @@ namespace Teacup
         const VkResult result = vkCreateDevice(
             m_PhysicalDevice, &createInfo, m_Allocator, &m_Device);
 
-        if (!CheckVkSuccess(result))
+        if (IsVkError(result))
             throw std::runtime_error("Failed to create Vulkan device");
 
         vkGetDeviceQueue(
@@ -283,7 +283,7 @@ namespace Teacup
         VkImage& image,
         VkDeviceMemory& imageMemory) const
     {
-        if (!CheckVkSuccess(vkCreateImage(
+        if (IsVkError(vkCreateImage(
                 m_Device, &imageInfo, nullptr, &image)))
         {
             throw std::runtime_error("Failed to create image");
@@ -299,7 +299,7 @@ namespace Teacup
         allocateInfo.memoryTypeIndex = FindMemoryType(
             memoryRequirements.memoryTypeBits, properties);
 
-        if (!CheckVkSuccess(vkAllocateMemory(
+        if (IsVkError(vkAllocateMemory(
                 m_Device, &allocateInfo, nullptr, &imageMemory)))
         {
             vkDestroyImage(m_Device, image, nullptr);
@@ -319,7 +319,7 @@ namespace Teacup
         bufferInfo.usage = usage;
         bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
 
-        if (!CheckVkSuccess(vkCreateBuffer(m_Device, &bufferInfo, nullptr, &buffer))) {
+        if (IsVkError(vkCreateBuffer(m_Device, &bufferInfo, nullptr, &buffer))) {
             throw std::runtime_error("Failed to create buffer");
         }
 
@@ -331,7 +331,7 @@ namespace Teacup
         allocInfo.allocationSize = memRequirements.size;
         allocInfo.memoryTypeIndex = FindMemoryType(memRequirements.memoryTypeBits, properties);
 
-        if (!CheckVkSuccess(vkAllocateMemory(m_Device, &allocInfo, nullptr, &bufferMemory))) {
+        if (IsVkError(vkAllocateMemory(m_Device, &allocInfo, nullptr, &bufferMemory))) {
             std::runtime_error("Failed to allocate buffer memory");
         }
 
@@ -347,7 +347,7 @@ namespace Teacup
             VK_COMMAND_POOL_CREATE_TRANSIENT_BIT |
             VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
 
-        if (!CheckVkSuccess(vkCreateCommandPool(
+        if (IsVkError(vkCreateCommandPool(
                 m_Device, &poolInfo, nullptr, &m_CommandPool)))
         {
             throw std::runtime_error("Failed to create command pool");

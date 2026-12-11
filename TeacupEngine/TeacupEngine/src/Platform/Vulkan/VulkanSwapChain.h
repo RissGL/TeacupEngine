@@ -9,6 +9,7 @@
 #include <vulkan/vulkan.h>
 
 #include "Tcpch.h"
+#include "VulkanFrameBufferSet.h"
 #include "VulkanRenderPass.h"
 
 namespace Teacup
@@ -29,12 +30,10 @@ namespace Teacup
 
         VulkanSwapChain& operator=(const VulkanSwapChain &) = delete;
 
-        VkFramebuffer getFrameBuffer(int index) { return swapChainFramebuffers[index]; }
-        VkRenderPass GetRenderPass() { return m_RenderPass->GetRenderPass(); }
-        VkImageView getImageView(int index) { return swapChainImageViews[index]; }
+        VkImageView GetImageView(int index) { return swapChainImageViews[index]; }
         size_t imageCount() { return swapChainImages.size(); }
         VkFormat GetSwapChainImageFormat() { return swapChainImageFormat; }
-        VkExtent2D getSwapChainExtent() { return swapChainExtent; }
+        VkExtent2D GetSwapChainExtent() { return swapChainExtent; }
         uint32_t width() { return swapChainExtent.width; }
         uint32_t height() { return swapChainExtent.height; }
 
@@ -55,12 +54,6 @@ namespace Teacup
 
         void CreateImageViews();
 
-        void CreateDepthResources();
-
-        //void CreateRenderPass();
-
-        void CreateFramebuffers();
-
         void CreateSyncObjects();
 
         void DestroySwapAndDepends();
@@ -79,12 +72,6 @@ namespace Teacup
         VkFormat swapChainImageFormat;
         VkExtent2D swapChainExtent;
 
-        std::vector<VkFramebuffer> swapChainFramebuffers;
-        UniPtr<VulkanRenderPass> m_RenderPass;
-
-        std::vector<VkImage> depthImages;
-        std::vector<VkDeviceMemory> depthImageMemorys;
-        std::vector<VkImageView> depthImageViews;
         std::vector<VkImage> swapChainImages;
         std::vector<VkImageView> swapChainImageViews;
 
