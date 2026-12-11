@@ -18,7 +18,7 @@ namespace Teacup
     class VulkanSwapChain
     {
     public:
-        static constexpr int MAX_FRAMES_IN_FLIGHT = 2;
+        //static constexpr int MAX_FRAMES_IN_FLIGHT = 2;
 
         VulkanSwapChain(VulkanDevice &deviceRef, VkExtent2D windowExtent);
 
@@ -37,6 +37,8 @@ namespace Teacup
         uint32_t width() { return swapChainExtent.width; }
         uint32_t height() { return swapChainExtent.height; }
 
+        VkSwapchainKHR GetSwapChain() { return swapChain; }
+
         float ExtentAspectRatio()
         {
             return static_cast<float>(swapChainExtent.width) / static_cast<float>(swapChainExtent.height);
@@ -44,17 +46,11 @@ namespace Teacup
 
         VkFormat FindDepthFormat();
 
-        VkResult AcquireNextImage(uint32_t *imageIndex);
-
-        VkResult SubmitCommandBuffers(const VkCommandBuffer *buffers, uint32_t *imageIndex);
-
 
     private:
         void CreateSwapChain();
 
         void CreateImageViews();
-
-        void CreateSyncObjects();
 
         void DestroySwapAndDepends();
         void CreateSwapAndDepends();
@@ -79,12 +75,6 @@ namespace Teacup
         VkExtent2D m_WindowExtent;
 
         VkSwapchainKHR swapChain;
-
-        std::vector<VkSemaphore> imageAvailableSemaphores;
-        std::vector<VkSemaphore> renderFinishedSemaphores;
-        std::vector<VkFence> inFlightFences;
-        std::vector<VkFence> imagesInFlight;
-        size_t currentFrame = 0;
     };
 }
 

@@ -9,8 +9,8 @@
 
 namespace Teacup
 {
-    class VulkanSwapChain;
     class VulkanRenderPass;
+    class VulkanSwapChain;
     class VulkanFrameBufferSet
     {
     public:

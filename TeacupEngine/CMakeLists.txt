@@ -91,7 +91,9 @@ add_library(TeacupEngine SHARED ${ENGINE_SOURCES}
         TeacupEngine/src/Platform/Vulkan/VulkanFrameBufferSet.cpp
         TeacupEngine/src/Platform/Vulkan/VulkanFrameBufferSet.h
         TeacupEngine/src/Platform/Vulkan/VulkanRenderPass.cpp
-        TeacupEngine/src/Platform/Vulkan/VulkanRenderPass.h)
+        TeacupEngine/src/Platform/Vulkan/VulkanRenderPass.h
+        TeacupEngine/src/Platform/Vulkan/VulkanFrameContext.cpp
+        TeacupEngine/src/Platform/Vulkan/VulkanFrameContext.h)
 
 target_include_directories(TeacupEngine
     PUBLIC

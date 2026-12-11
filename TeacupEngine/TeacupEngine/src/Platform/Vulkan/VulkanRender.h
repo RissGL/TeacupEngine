@@ -8,6 +8,7 @@
 #include "VulkanPipeline.h"
 #include "VulkanSwapChain.h"
 #include "Tcpch.h"
+#include "VulkanFrameContext.h"
 #include "VulkanMesh.h"
 
 namespace Teacup
@@ -35,12 +36,11 @@ namespace Teacup
     private:
 
         void CreateRenderPass();
-        void CreateCommandBuffers();
         void CreatePipelineLayout();
         void CreatePipeline();
         void CreateFramebuffers();
         void RecreateSwapChain(VkExtent2D extent);
-
+        void CreateFrameContext();
 
 
         VkExtent2D m_Extent2D;
@@ -52,7 +52,8 @@ namespace Teacup
         UniPtr<VulkanRenderPass> m_RenderPass;
         UniPtr<VulkanPipeline> m_Pipeline;
         UniPtr<VulkanMesh> m_Mesh;
-        std::vector<VkCommandBuffer> m_CommandBuffers;
+        UniPtr<VulkanFrameContext> m_FrameContext;
+
     };
 }
 #endif //TEACUPENGINE_VULKANRENDER_H
