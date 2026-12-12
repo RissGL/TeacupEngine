@@ -18,7 +18,7 @@ namespace Teacup
         TC_INFO("TestLayer::TestLayer");
         }
 
-        void OnUpdate() override
+        void OnUpdate(float deltaTime) override
         {
             TC_INFO("TestLayer::OnUpdate");
         }

@@ -12,6 +12,7 @@ namespace Teacup
     class VulkanRender;
     class VulkanDevice;
     class VulkanContext;
+    class ImGuiLayer;
 
     class TC_API Application
     {
@@ -31,8 +32,9 @@ namespace Teacup
 
         virtual bool RemoveLayer(Layer &layer);
 
+        void Shutdown();
     private:
-        virtual void HandleSDLEvent(const SDL_Event &event);
+        void HandleSDLEvent(const SDL_Event &event);
 
 
         int lunchWindowWidth = 1920;
@@ -44,6 +46,8 @@ namespace Teacup
         UniPtr<VulkanDevice> m_VulkanDevice;
         UniPtr<VulkanRender> m_Render;
         UniPtr<LayerStack> m_LayerStack;
+
+        UniPtr<ImGuiLayer> m_ImGuiLayer;
 
         bool m_Running;
     };

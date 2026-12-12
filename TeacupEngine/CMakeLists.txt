@@ -74,8 +74,8 @@ add_library(TeacupEngine SHARED ${ENGINE_SOURCES}
         TeacupEngine/src/Core/Layer/LayerStack.cpp
         TeacupEngine/src/Core/Layer/LayerStack.h
         TeacupEngine/src/Core/Layer/TestLayer.h
-        TeacupEngine/src/UI/Theme/EditorStyle.cpp
-        TeacupEngine/src/UI/Theme/EditorStyle.h
+        TeacupEngine/src/Core/UI/Theme/EditorStyle.cpp
+        TeacupEngine/src/Core/UI/Theme/EditorStyle.h
         TeacupEngine/src/Platform/Vulkan/Base/VulkanDevice.cpp
         TeacupEngine/src/Platform/Vulkan/Base/VulkanDevice.h
         TeacupEngine/src/Platform/Vulkan/VulkanPipeline.cpp
@@ -94,7 +94,9 @@ add_library(TeacupEngine SHARED ${ENGINE_SOURCES}
         TeacupEngine/src/Platform/Vulkan/VulkanRenderPass.h
         TeacupEngine/src/Platform/Vulkan/VulkanFrameContext.cpp
         TeacupEngine/src/Platform/Vulkan/VulkanFrameContext.h
-        TeacupEngine/src/Platform/Vulkan/PushConstants.h)
+        TeacupEngine/src/Platform/Vulkan/PushConstants.h
+        TeacupEngine/src/Core/UI/Imgui/ImguiLayer.cpp
+        TeacupEngine/src/Core/UI/Imgui/ImguiLayer.h)
 
 target_include_directories(TeacupEngine
     PUBLIC

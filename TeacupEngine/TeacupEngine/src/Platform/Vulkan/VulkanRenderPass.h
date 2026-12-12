@@ -6,7 +6,6 @@
 #define TEACUPENGINE_VULKANRENDERPASS_H
 #include "Base/VulkanDevice.h"
 
-
 namespace Teacup
 {
     class VulkanRenderPass

@@ -16,6 +16,7 @@
 #include "VulkanFrameContext.h"
 #include "VulkanMesh.h"
 #include "PushConstants.h"
+#include "VulkanRenderPass.h"
 
 namespace Teacup
 {
@@ -32,13 +33,28 @@ namespace Teacup
 
         void BeginFrame();
         void EndFrame();
-
         void Draw();
 
         void OnWindowResized(uint32_t width, uint32_t height);
 
+        VkRenderPass GetRenderPass(){return m_RenderPass->GetRenderPass();}
+        uint32_t GetImageCount(){return m_SwapChain->GetImageCount();}
+
         //测试占位
         void LoadMesh(std::vector<VulkanMesh::Vertex>& vertices);
+
+        using OverlayCallback = std::function<void(VkCommandBuffer)>;
+
+        void SetOverlayCallback(OverlayCallback callback)
+        {
+            m_OverlayCallback = std::move(callback);
+        }
+
+        void ClearOverlayCallback()
+        {
+            m_OverlayCallback = nullptr;
+        }
+
     private:
 
         void CreateRenderPass();
@@ -59,6 +75,8 @@ namespace Teacup
         UniPtr<VulkanPipeline> m_Pipeline;
         UniPtr<VulkanMesh> m_Mesh;
         UniPtr<VulkanFrameContext> m_FrameContext;
+
+        OverlayCallback m_OverlayCallback;
 
     };
 }

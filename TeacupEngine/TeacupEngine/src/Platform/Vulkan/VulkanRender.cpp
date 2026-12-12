@@ -81,7 +81,7 @@ namespace Teacup
 
     void VulkanRender::CreateFrameContext()
     {
-        m_FrameContext=CreateUniPtr<VulkanFrameContext>(m_Device,m_SwapChain->imageCount());
+        m_FrameContext=CreateUniPtr<VulkanFrameContext>(m_Device,m_SwapChain->GetImageCount());
     }
 
     void VulkanRender::Init()
@@ -196,6 +196,10 @@ namespace Teacup
 
             m_Mesh->Draw(cmd);
         }
+
+
+        if (m_OverlayCallback)
+            m_OverlayCallback(cmd);
 
         //------------Test------------------------
 

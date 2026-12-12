@@ -3,7 +3,10 @@
 //
 
 #include "VulkanPipeline.h"
+#include <filesystem>
 #include <fstream>
+
+#include <SDL3/SDL.h>
 #include "VulkanMesh.h"
 namespace Teacup
 {
@@ -114,15 +117,50 @@ namespace Teacup
         return configInfo;
     }
 
+    static std::filesystem::path ResolveShaderPath(
+        const std::string& filePath)
+    {
+        const std::filesystem::path requested(filePath);
+
+        if (requested.is_absolute() || std::filesystem::exists(requested))
+            return requested;
+
+        const char* basePath = SDL_GetBasePath();
+        if (basePath != nullptr)
+        {
+            const std::filesystem::path candidate =
+                std::filesystem::path(basePath) / requested;
+
+            if (std::filesystem::exists(candidate))
+                return candidate;
+        }
+
+        return requested;
+    }
+
     std::vector<char> VulkanPipeline::ReadFile(const std::string &filePath)
     {
-        std::ifstream file(filePath,std::ios::ate| std::ios::binary);
+        const std::filesystem::path resolvedPath =
+            ResolveShaderPath(filePath);
+
+        std::ifstream file(
+            resolvedPath,
+            std::ios::ate | std::ios::binary);
+
         if (!file.is_open())
-            throw std::runtime_error("Failed to open shader file: " + filePath);
+        {
+            throw std::runtime_error(
+                "Failed to open shader file: " +
+                resolvedPath.string());
+        }
 
         const std::streamsize fileSize = file.tellg();
         if (fileSize <= 0)
-            throw std::runtime_error("Failed to open shader file: " + filePath);
+        {
+            throw std::runtime_error(
+                "Failed to open shader file: " +
+                resolvedPath.string());
+        }
 
         std::vector<char> buffer(static_cast<std::size_t>(fileSize));
         file.seekg(0);

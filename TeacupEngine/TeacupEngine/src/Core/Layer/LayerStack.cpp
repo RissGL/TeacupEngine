@@ -48,4 +48,22 @@ namespace Teacup
             m_LayerInsertIndex=matht::Min(m_LayerInsertIndex,m_Layers.size());
         }
     }
+
+    void LayerStack::OnUpdate(float dt)
+    {
+        for (auto& layer : m_Layers)
+            layer->OnUpdate(dt);
+    }
+
+    void LayerStack::OnUIRender(float dt)
+    {
+        for (auto& layer : m_Layers)
+            layer->OnUIRender(dt);
+    }
+
+    void LayerStack::OnEvent(Event& event)
+    {
+        for (auto& layer : m_Layers)
+            layer->OnEvent(event);
+    }
 }

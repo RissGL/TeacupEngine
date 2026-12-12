@@ -30,7 +30,7 @@ namespace Teacup
         VulkanSwapChain& operator=(const VulkanSwapChain &) = delete;
 
         VkImageView GetImageView(int index) { return swapChainImageViews[index]; }
-        size_t imageCount() { return swapChainImages.size(); }
+        size_t GetImageCount() { return swapChainImages.size(); }
         VkFormat GetSwapChainImageFormat() { return swapChainImageFormat; }
         VkExtent2D GetSwapChainExtent() { return swapChainExtent; }
         uint32_t width() { return swapChainExtent.width; }

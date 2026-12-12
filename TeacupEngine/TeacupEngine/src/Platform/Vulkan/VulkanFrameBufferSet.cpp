@@ -51,8 +51,8 @@ namespace Teacup
 
     void VulkanFrameBufferSet::CreateFrameBuffers()
     {
-        m_FrameBuffers.resize(m_SwapChain.imageCount());
-        for (size_t i = 0; i < m_SwapChain.imageCount(); i++)
+        m_FrameBuffers.resize(m_SwapChain.GetImageCount());
+        for (size_t i = 0; i < m_SwapChain.GetImageCount(); i++)
         {
             std::array<VkImageView, 2> attachments = {m_SwapChain.GetImageView(i), depthImageViews[i]};
 
@@ -82,9 +82,9 @@ namespace Teacup
         VkFormat depthFormat = m_SwapChain.FindDepthFormat();
         VkExtent2D swapChainExtent =m_SwapChain.GetSwapChainExtent();
 
-        depthImages.resize(m_SwapChain.imageCount());
-        depthImageMemorys.resize(m_SwapChain.imageCount());
-        depthImageViews.resize(m_SwapChain.imageCount());
+        depthImages.resize(m_SwapChain.GetImageCount());
+        depthImageMemorys.resize(m_SwapChain.GetImageCount());
+        depthImageViews.resize(m_SwapChain.GetImageCount());
 
         for (int i = 0; i < depthImages.size(); i++) {
             VkImageCreateInfo imageInfo{};

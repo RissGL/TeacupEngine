@@ -18,6 +18,10 @@ namespace Teacup
         bool RemoveLayer(Layer &layer);
         void ClearLayers();
 
+        void OnUpdate(float dt);
+        void OnUIRender(float dt);
+        void OnEvent(Event& event);
+
         std::vector<UniPtr<Layer>>::iterator begin() { return m_Layers.begin(); }
         std::vector<UniPtr<Layer>>::iterator end() { return m_Layers.end(); }
         std::vector<UniPtr<Layer>>::reverse_iterator rbegin() { return m_Layers.rbegin(); }
