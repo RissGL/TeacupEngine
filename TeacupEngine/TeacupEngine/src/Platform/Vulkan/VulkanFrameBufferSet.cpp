@@ -3,6 +3,8 @@
 //
 
 #include "VulkanFrameBufferSet.h"
+
+#include "VulkanRenderPass.h"
 #include "VulkanSwapChain.h"
 
 namespace Teacup
@@ -43,7 +45,7 @@ namespace Teacup
 
         depthImageViews.clear();
         depthImageMemorys.clear();
-        depthImageViews.clear();
+        depthImages.clear();
     }
 
 

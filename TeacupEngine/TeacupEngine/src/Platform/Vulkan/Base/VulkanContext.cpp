@@ -29,7 +29,7 @@ namespace Teacup
         TC_CORE_ERROR(
             "[vulkan] Error: VkResult = {0}",
             static_cast<int>(result));
-        return false;
+        return true;
     }
 
     static VkResult CreateDebugUtilsMessengerEXT(

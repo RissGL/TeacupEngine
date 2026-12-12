@@ -93,7 +93,8 @@ add_library(TeacupEngine SHARED ${ENGINE_SOURCES}
         TeacupEngine/src/Platform/Vulkan/VulkanRenderPass.cpp
         TeacupEngine/src/Platform/Vulkan/VulkanRenderPass.h
         TeacupEngine/src/Platform/Vulkan/VulkanFrameContext.cpp
-        TeacupEngine/src/Platform/Vulkan/VulkanFrameContext.h)
+        TeacupEngine/src/Platform/Vulkan/VulkanFrameContext.h
+        TeacupEngine/src/Platform/Vulkan/PushConstants.h)
 
 target_include_directories(TeacupEngine
     PUBLIC

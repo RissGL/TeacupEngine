@@ -7,10 +7,10 @@
 
 namespace Teacup
 {
-    VulkanFrameContext::VulkanFrameContext(VulkanDevice &device, VulkanSwapChain &swapChain)
-    :m_Device(device),m_SwapChain(swapChain)
+    VulkanFrameContext::VulkanFrameContext(VulkanDevice &device,uint32_t imageCount)
+    :m_Device(device)
     {
-        Init();
+        Init(imageCount);
     }
 
     VulkanFrameContext::~VulkanFrameContext()
@@ -57,7 +57,7 @@ namespace Teacup
 
     }
 
-    VkResult VulkanFrameContext::SubmitCommandBuffers(const VkCommandBuffer *buffers, uint32_t *imageIndex)
+    VkResult VulkanFrameContext::SubmitCommandBuffers(const VkCommandBuffer *buffers, uint32_t *imageIndex,VulkanSwapChain& swapChain)
     {
         if (m_ImagesInFlight[*imageIndex] != VK_NULL_HANDLE) {
             vkWaitForFences(m_Device.GetVulkanDevice(), 1, &m_ImagesInFlight[*imageIndex], VK_TRUE, UINT64_MAX);
@@ -94,7 +94,7 @@ namespace Teacup
         presentInfo.waitSemaphoreCount = 1;
         presentInfo.pWaitSemaphores = signalSemaphores;
 
-        VkSwapchainKHR swapChains[] = {m_SwapChain.GetSwapChain()};
+        VkSwapchainKHR swapChains[] = {swapChain.GetSwapChain()};
         presentInfo.swapchainCount = 1;
         presentInfo.pSwapchains = swapChains;
 
@@ -104,10 +104,15 @@ namespace Teacup
 
         m_CurrentFrame = (m_CurrentFrame + 1) % MAX_FRAMES_IN_FLIGHT;
 
+        if (IsVkError(result))
+        {
+            throw std::runtime_error("failed to present swap chain image!");
+        }
+
         return result;
     }
 
-    VkResult VulkanFrameContext::AcquireNextImage(uint32_t *imageIndex)
+    VkResult VulkanFrameContext::AcquireNextImage(uint32_t *imageIndex,VulkanSwapChain& swapChain)
     {
         vkWaitForFences(
             m_Device.GetVulkanDevice(),
@@ -118,7 +123,7 @@ namespace Teacup
 
         VkResult result = vkAcquireNextImageKHR(
             m_Device.GetVulkanDevice(),
-            m_SwapChain.GetSwapChain(),
+            swapChain.GetSwapChain(),
             std::numeric_limits<uint64_t>::max(),
             m_ImageAvailableSemaphores[m_CurrentFrame], // must be a not signaled semaphore
             VK_NULL_HANDLE,
@@ -143,12 +148,12 @@ namespace Teacup
         }
     }
 
-    void VulkanFrameContext::Init()
+    void VulkanFrameContext::Init(uint32_t imageCount)
     {
         m_ImageAvailableSemaphores.assign(MAX_FRAMES_IN_FLIGHT, VK_NULL_HANDLE);
         m_InFlightFences.assign(MAX_FRAMES_IN_FLIGHT, VK_NULL_HANDLE);
-        m_RenderFinishedSemaphores.assign(m_SwapChain.imageCount(), VK_NULL_HANDLE);
-        m_ImagesInFlight.assign(m_SwapChain.imageCount(), VK_NULL_HANDLE);
+        m_RenderFinishedSemaphores.assign(imageCount, VK_NULL_HANDLE);
+        m_ImagesInFlight.assign(imageCount, VK_NULL_HANDLE);
 
         VkSemaphoreCreateInfo semaphoreInfo{};
         semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
@@ -172,7 +177,7 @@ namespace Teacup
                 &m_InFlightFences[i]);
         }
 
-        for (size_t i = 0; i < m_SwapChain.imageCount(); ++i)
+        for (size_t i = 0; i <imageCount; ++i)
         {
             vkCreateSemaphore(
                 m_Device.GetVulkanDevice(),
@@ -181,7 +186,7 @@ namespace Teacup
                 &m_RenderFinishedSemaphores[i]);
         }
 
-        m_ImagesInFlight.assign(m_SwapChain.imageCount(), VK_NULL_HANDLE);
+        m_ImagesInFlight.assign(imageCount, VK_NULL_HANDLE);
         m_CurrentFrame = 0;
 
         CreateCommandBuffers();

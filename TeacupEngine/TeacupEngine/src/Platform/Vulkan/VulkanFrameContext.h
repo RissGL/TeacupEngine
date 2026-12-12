@@ -16,22 +16,24 @@ namespace Teacup
         static constexpr int MAX_FRAMES_IN_FLIGHT = 2;
 
         public:
-        VulkanFrameContext(VulkanDevice& device,VulkanSwapChain& swapChain);
+        VulkanFrameContext(VulkanDevice& device,uint32_t imageCount);
         ~VulkanFrameContext();
 
-        VkResult SubmitCommandBuffers(const VkCommandBuffer *buffers, uint32_t *imageIndex);
-        VkResult AcquireNextImage(uint32_t *imageIndex);
+        VkResult SubmitCommandBuffers(const VkCommandBuffer *buffers, uint32_t *imageIndex,VulkanSwapChain& swapChain);
+        VkResult AcquireNextImage(uint32_t *imageIndex,VulkanSwapChain& swapChain);
 
         void CreateCommandBuffers();
 
         VkCommandBuffer GetCommandBuffer(){return m_CommandBuffers[m_CurrentFrame];};
 
+
+
         private:
-        void Init();
+        void Init(uint32_t imageCount);
         void Destroy();
 
-        VulkanSwapChain& m_SwapChain;
         VulkanDevice& m_Device;
+        uint32_t m_ImageCount;
 
         std::vector<VkSemaphore> m_ImageAvailableSemaphores;
         std::vector<VkSemaphore> m_RenderFinishedSemaphores;

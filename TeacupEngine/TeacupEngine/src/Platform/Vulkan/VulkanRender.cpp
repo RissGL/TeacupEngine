@@ -4,6 +4,9 @@
 
 #include "VulkanRender.h"
 
+#include "VulkanFrameBufferSet.h"
+#include "VulkanRenderPass.h"
+
 namespace Teacup
 {
     void VulkanRender::CreateRenderPass()
@@ -22,12 +25,17 @@ namespace Teacup
 
     void VulkanRender::CreatePipelineLayout()
     {
+        VkPushConstantRange pCon{};
+        pCon.stageFlags = VK_SHADER_STAGE_VERTEX_BIT|VK_SHADER_STAGE_FRAGMENT_BIT;
+        pCon.offset = 0;
+        pCon.size = sizeof(PushConstants);
+
         VkPipelineLayoutCreateInfo pif = {};
         pif.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
         pif.setLayoutCount = 0;
         pif.pSetLayouts = nullptr;
-        pif.pushConstantRangeCount=0;
-        pif.pPushConstantRanges = nullptr;
+        pif.pushConstantRangeCount=1;
+        pif.pPushConstantRanges = &pCon;
         if (IsVkError(vkCreatePipelineLayout(m_Device.GetVulkanDevice(),&pif,nullptr,&m_PipelineLayout))!=VK_SUCCESS)
             TC_CORE_ERROR("vkCreatePipelineLayout failed");
     }
@@ -52,10 +60,18 @@ namespace Teacup
     {
         vkDeviceWaitIdle(m_Device.GetVulkanDevice());
 
+        VkFormat oldFormat = m_SwapChain->GetSwapChainImageFormat();
         m_FrameBufferSet->Destroy();
-
         m_SwapChain->RecreateSwapChain(extent);
 
+        if (m_SwapChain->GetSwapChainImageFormat() != oldFormat)
+        {
+            m_RenderPass.reset();
+            CreateRenderPass();
+
+            m_Pipeline.reset();
+            CreatePipeline();
+        }
         m_FrameBufferSet->Create();
         m_FrameContext.reset();
         CreateFrameContext();
@@ -65,7 +81,7 @@ namespace Teacup
 
     void VulkanRender::CreateFrameContext()
     {
-        m_FrameContext=CreateUniPtr<VulkanFrameContext>(m_Device,*m_SwapChain);
+        m_FrameContext=CreateUniPtr<VulkanFrameContext>(m_Device,m_SwapChain->imageCount());
     }
 
     void VulkanRender::Init()
@@ -121,7 +137,17 @@ namespace Teacup
     {
         uint32_t imageIndex = 0;
 
-        VkResult result = m_FrameContext->AcquireNextImage(&imageIndex);
+        VkResult result = m_FrameContext->AcquireNextImage(&imageIndex,*m_SwapChain);
+
+        if (result == VK_ERROR_OUT_OF_DATE_KHR)
+        {
+            RecreateSwapChain(m_Extent2D);
+            return;
+        }
+        if (IsVkError(result))
+        {
+            throw std::runtime_error("VulkanRender::Draw(): vkAcquireNextImage() failed");
+        }
 
         VkCommandBuffer cmd =
             m_FrameContext->GetCommandBuffer();
@@ -150,12 +176,33 @@ namespace Teacup
 
         m_Pipeline->Bind(cmd);
         m_Mesh->Bind(cmd);
-        m_Mesh->Draw(cmd);
+
+        //------------Test------------------------
+
+        float t= (TeaTime::GetDeltaTime()/10.0f);
+        float v=0.1f;
+        for (int i = 0; i < 6; i++)
+        {
+            PushConstants pushConstants{};
+            pushConstants.transform=glm::mat2(1.5,-2,1.6,1.7);
+            pushConstants.offset={t*v,0.1*i};
+            pushConstants.color={0.15*i,0.1+i*0.04,0.1*i+0.2};
+
+            vkCmdPushConstants(
+                cmd,
+                m_PipelineLayout,
+                VK_SHADER_STAGE_FRAGMENT_BIT | VK_SHADER_STAGE_VERTEX_BIT
+                , 0, sizeof(PushConstants), &pushConstants);
+
+            m_Mesh->Draw(cmd);
+        }
+
+        //------------Test------------------------
 
         vkCmdEndRenderPass(cmd);
         vkEndCommandBuffer(cmd);
 
-        m_FrameContext->SubmitCommandBuffers(&cmd, &imageIndex);
+        m_FrameContext->SubmitCommandBuffers(&cmd, &imageIndex,*m_SwapChain);
     }
 
     void VulkanRender::OnWindowResized(uint32_t width, uint32_t height)
