@@ -4,6 +4,7 @@
 //#include "SDL3/SDL_events.h"
 #include "Window/Window.h"
 #include "Layer/LayerStack.h"
+#include "Editor/EditorLayer.h"
 
 union SDL_Event;
 
@@ -26,9 +27,9 @@ namespace Teacup
     protected:
         virtual void OnUpdate(float);
 
-        virtual Layer &PushLayer(UniPtr<Layer> layer);
+        virtual void PushLayer(Layer* layer);
 
-        virtual Layer &PushOverlay(UniPtr<Layer> overlay);
+        virtual  void PushOverlay(Layer* overlay);
 
         virtual bool RemoveLayer(Layer &layer);
 
@@ -49,6 +50,7 @@ namespace Teacup
 
         UniPtr<ImGuiLayer> m_ImGuiLayer;
 
+        EditorLayer* m_EditorLayer;
         bool m_Running;
     };
 

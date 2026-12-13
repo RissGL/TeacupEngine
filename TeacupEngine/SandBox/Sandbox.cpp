@@ -15,7 +15,6 @@ public:
         std::cout << "Sandbox running!" << std::endl;
         Teacup::Application::Run();
 	}
-protected:
 };
 
 Teacup::Application* Teacup::CreateApplication()

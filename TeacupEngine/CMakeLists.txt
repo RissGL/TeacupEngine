@@ -74,8 +74,8 @@ add_library(TeacupEngine SHARED ${ENGINE_SOURCES}
         TeacupEngine/src/Core/Layer/LayerStack.cpp
         TeacupEngine/src/Core/Layer/LayerStack.h
         TeacupEngine/src/Core/Layer/TestLayer.h
-        TeacupEngine/src/Core/UI/Theme/EditorStyle.cpp
-        TeacupEngine/src/Core/UI/Theme/EditorStyle.h
+        TeacupEngine/src/Core/Editor/Theme/EditorStyle.cpp
+        TeacupEngine/src/Core/Editor/Theme/EditorStyle.h
         TeacupEngine/src/Platform/Vulkan/Base/VulkanDevice.cpp
         TeacupEngine/src/Platform/Vulkan/Base/VulkanDevice.h
         TeacupEngine/src/Platform/Vulkan/VulkanPipeline.cpp
@@ -96,7 +96,11 @@ add_library(TeacupEngine SHARED ${ENGINE_SOURCES}
         TeacupEngine/src/Platform/Vulkan/VulkanFrameContext.h
         TeacupEngine/src/Platform/Vulkan/PushConstants.h
         TeacupEngine/src/Core/UI/Imgui/ImguiLayer.cpp
-        TeacupEngine/src/Core/UI/Imgui/ImguiLayer.h)
+        TeacupEngine/src/Core/UI/Imgui/ImguiLayer.h
+        TeacupEngine/src/Core/Editor/EditorLayer.cpp
+        TeacupEngine/src/Core/Editor/EditorLayer.h
+        TeacupEngine/src/Platform/Vulkan/Buffer/VulkanBuffer.cpp
+        TeacupEngine/src/Platform/Vulkan/Buffer/VulkanBuffer.h)
 
 target_include_directories(TeacupEngine
     PUBLIC
@@ -105,6 +109,21 @@ target_include_directories(TeacupEngine
     PRIVATE
         "${SDL3_ROOT}/include"
 )
+
+# Imported targets (including Vulkan::Vulkan) have their include directories
+# treated as SYSTEM by default, which MSVC receives as -external:I. CLion does
+# not index those external headers reliably. Keep imported includes normal for
+# this target so IDE navigation and completion work.
+set_target_properties(TeacupEngine PROPERTIES
+    NO_SYSTEM_FROM_IMPORTED TRUE
+)
+
+# Also add the Vulkan SDK include directory explicitly as a normal include.
+if(Vulkan_INCLUDE_DIRS)
+    target_include_directories(TeacupEngine PRIVATE ${Vulkan_INCLUDE_DIRS})
+elseif(Vulkan_INCLUDE_DIR)
+    target_include_directories(TeacupEngine PRIVATE ${Vulkan_INCLUDE_DIR})
+endif()
 
 target_compile_definitions(TeacupEngine
     PUBLIC TC_PLATFORM_WINDOWS
@@ -118,6 +137,7 @@ target_link_libraries(TeacupEngine
         glm::glm-header-only
     PRIVATE
         imgui
+        Vulkan::Vulkan
 )
 
 add_executable(SandBox

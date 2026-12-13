@@ -12,15 +12,13 @@ namespace Teacup
         ClearLayers();
     }
 
-    Layer &LayerStack::PushLayer(UniPtr<Layer> layer, bool isOverlay)
+    void LayerStack::PushLayer(Layer* layer, bool isOverlay)
     {
         TC_ASSERT_MSG(!layer, "Layer is Empty");
 
         auto position=isOverlay?m_Layers.end():m_Layers.begin()+m_LayerInsertIndex;
-        auto it=m_Layers.insert(position,std::move(layer));
+        m_Layers.emplace(position, layer);
         if (!isOverlay) m_LayerInsertIndex++;
-
-        return **it;
     }
 
     bool LayerStack::RemoveLayer(Layer &layer)
@@ -55,10 +53,10 @@ namespace Teacup
             layer->OnUpdate(dt);
     }
 
-    void LayerStack::OnUIRender(float dt)
+    void LayerStack::OnImGuiRender(float dt)
     {
         for (auto& layer : m_Layers)
-            layer->OnUIRender(dt);
+            layer->OnImGuiRender(dt);
     }
 
     void LayerStack::OnEvent(Event& event)

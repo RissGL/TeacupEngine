@@ -21,7 +21,7 @@ namespace Teacup
         virtual void OnDetach(){};
         virtual void OnEvent(Teacup::Event& event){};
         virtual void OnUpdate(float deltaTime){};
-        virtual void OnUIRender(float dt){};
+        virtual void OnImGuiRender(float dt){};
     private:
         std::string m_LayerName;
     };

@@ -67,6 +67,9 @@ namespace Teacup
                 m_ImGuiLayer->Render(commandBuffer);
             });
 
+        m_EditorLayer=new EditorLayer();
+        PushLayer(m_EditorLayer);
+
         while (m_Running) {
             TeaTime::OnUpdate();
             Input::BeginFrame();
@@ -83,7 +86,7 @@ namespace Teacup
             if (!m_Running)
                 break;
             m_ImGuiLayer->BeginFrame();
-            m_LayerStack->OnUIRender(dt);
+            m_LayerStack->OnImGuiRender(dt);
             m_ImGuiLayer->EndFrame();
 
             m_Render->Draw();
@@ -127,19 +130,16 @@ namespace Teacup
         m_LayerStack->OnUpdate(dt);
     }
 
-    Layer &Application::PushLayer(UniPtr<Layer> layer)
+    void Application::PushLayer(Layer* layer)
     {
-        Layer &stored = m_LayerStack->PushLayer(std::move(layer));
-        stored.OnAttach();
-
-        return stored;
+        m_LayerStack->PushLayer(layer);
+        layer->OnAttach();
     }
 
-    Layer &Application::PushOverlay(UniPtr<Layer> overlay)
+    void Application::PushOverlay(Layer* overlay)
     {
-        Layer &stored = m_LayerStack->PushLayer(std::move(overlay), true);
-        stored.OnAttach();
-        return stored;
+        m_LayerStack->PushLayer(overlay, true);
+        overlay->OnAttach();
     }
 
     bool Application::RemoveLayer(Layer &layer)

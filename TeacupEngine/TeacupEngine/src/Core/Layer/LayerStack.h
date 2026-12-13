@@ -14,12 +14,12 @@ namespace Teacup
     public:
         ~LayerStack();
 
-        Layer &PushLayer(UniPtr<Layer> layer, bool isOverlay=false);
+        void PushLayer(Layer* layer, bool isOverlay=false);
         bool RemoveLayer(Layer &layer);
         void ClearLayers();
 
         void OnUpdate(float dt);
-        void OnUIRender(float dt);
+        void OnImGuiRender(float dt);
         void OnEvent(Event& event);
 
         std::vector<UniPtr<Layer>>::iterator begin() { return m_Layers.begin(); }
