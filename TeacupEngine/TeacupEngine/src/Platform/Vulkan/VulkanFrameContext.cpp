@@ -100,15 +100,15 @@ namespace Teacup
 
         presentInfo.pImageIndices = imageIndex;
 
-        auto result = vkQueuePresentKHR(m_Device.GetPresentQueue(), &presentInfo);
+        const VkResult result =
+            vkQueuePresentKHR(
+                m_Device.GetPresentQueue(),
+                &presentInfo);
 
         m_CurrentFrame = (m_CurrentFrame + 1) % MAX_FRAMES_IN_FLIGHT;
 
-        if (IsVkError(result))
-        {
-            throw std::runtime_error("failed to present swap chain image!");
-        }
-
+        // OUT_OF_DATE and SUBOPTIMAL are normal swapchain states.
+        // VulkanRender handles them by recreating the swapchain.
         return result;
     }
 

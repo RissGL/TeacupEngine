@@ -12,6 +12,8 @@
 #include "Platform/Vulkan/Base/VulkanDevice.h"
 #include "Platform/Vulkan/VulkanRender.h"
 #include "UI/Imgui/ImGuiLayer.h"
+#include "Core/Camera/OrthographicCamera.h"
+#include "Core/Renderer/Renderer2D.h"
 
 namespace Teacup
 {
@@ -55,6 +57,14 @@ namespace Teacup
         m_Render = CreateUniPtr<VulkanRender>(*m_VulkanDevice, extent);
         m_Render->Init();
 
+        OrthographicCamera camera(-8.0f, 8.0f, -4.5f, 4.5f);
+
+        Renderer2DConfig rendererConfig{};
+        rendererConfig.Device = m_VulkanDevice.get();
+        rendererConfig.RenderPass = m_Render->GetRenderPass();
+        rendererConfig.Extent = m_Render->GetExtent();
+        Renderer2D::Init(rendererConfig);
+
         m_ImGuiLayer=CreateUniPtr<ImGuiLayer>(
             m_Window->GetSDLWindow(),
             *m_VulkanDevice,
@@ -89,7 +99,25 @@ namespace Teacup
             m_LayerStack->OnImGuiRender(dt);
             m_ImGuiLayer->EndFrame();
 
-            m_Render->Draw();
+            if (m_Render->BeginFrame())
+            {
+                VkCommandBuffer commandBuffer =
+                    m_Render->GetCommandBuffer();
+
+                Renderer2D::BeginScene(camera);
+                Renderer2D::DrawQuad(
+                    {0.0f, 0.0f},
+                    {1.0f, 1.0f},
+                    {1.0f, 0.2f, 0.2f, 1.0f});
+                Renderer2D::DrawQuad(
+                    {1.5f, 0.0f},
+                    {1.0f, 1.0f},
+                    {0.2f, 0.4f, 1.0f, 1.0f});
+                Renderer2D::EndScene();
+                Renderer2D::Flush(commandBuffer);
+
+                m_Render->EndFrame();
+            }
             if (Input::GetKeyDown(KeyCode::Space)) {
                 TC_CORE_INFO("Running TeaTime:{0}", TeaTime::MsToHourMinSS(TeaTime::GetTime()).ToString());
             }
@@ -113,6 +141,8 @@ namespace Teacup
             if (device != VK_NULL_HANDLE)
                 vkDeviceWaitIdle(device);
         }
+
+        Renderer2D::Shutdown();
 
         m_LayerStack.reset();
         m_ImGuiLayer.reset();
@@ -171,6 +201,9 @@ namespace Teacup
                 m_Render->OnWindowResized(
                     static_cast<uint32_t>(m_Window->GetWidth()),
                     static_cast<uint32_t>(m_Window->GetHeight()));
+                Renderer2D::OnResize(
+                    { static_cast<uint32_t>(m_Window->GetWidth()),
+                      static_cast<uint32_t>(m_Window->GetHeight()) });
                 break;
         }
     }

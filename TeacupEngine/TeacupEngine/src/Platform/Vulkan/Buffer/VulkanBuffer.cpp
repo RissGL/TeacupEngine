@@ -3,8 +3,7 @@
 //
 
 #include "VulkanBuffer.h"
-#include <vulkan/vulkan.h>
-
+#include "Tcpch.h"
 
 namespace Teacup
 {
@@ -91,7 +90,7 @@ namespace Teacup
 
     void VulkanBuffer::SetData(const void *data, VkDeviceSize size, VkDeviceSize offset)
     {
-        if (data == nullptr | size == 0)
+        if (data == nullptr || size == 0)
         {
             return;
         }
@@ -104,15 +103,17 @@ namespace Teacup
 
         VkDevice vkDevice = m_Device.GetVulkanDevice();
 
+
         if (!m_PersistentMap)
         {
-            if (IsVkError(vkMapMemory(vkDevice, m_Memory, 0, VK_WHOLE_SIZE, 0, &m_Mapped))
+            if (IsVkError(vkMapMemory(vkDevice, m_Memory, 0, VK_WHOLE_SIZE, 0, &m_Mapped)))
             {
                 throw std::runtime_error("Failed to map Vulkan memory!");
             }
         }
 
-        std::memcpy(static_cast<char *>(m_Mapped) + offset, data,static_cast<size_t> size);
+
+        std::memcpy(static_cast<char *>(m_Mapped) + offset, data,static_cast<size_t> (size));
 
         if (!m_PersistentMap)
         {

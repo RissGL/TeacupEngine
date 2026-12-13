@@ -1,20 +1,16 @@
-//
-// Created by 30205 on 2026/12/7.
-//
-
 #include "VulkanRender.h"
 
 #include "VulkanFrameBufferSet.h"
 #include "VulkanRenderPass.h"
 
+#include <array>
+#include <stdexcept>
+
 namespace Teacup
 {
-    void VulkanRender::CreateRenderPass()
-    {
-        m_RenderPass=CreateUniPtr<VulkanRenderPass>(m_Device,m_SwapChain->GetSwapChainImageFormat(),m_SwapChain->FindDepthFormat());
-    }
-
-    VulkanRender::VulkanRender(VulkanDevice &device, VkExtent2D extent2D):m_Device(device),m_Extent2D(extent2D)
+    VulkanRender::VulkanRender(VulkanDevice& device, VkExtent2D extent)
+        : m_Device(device)
+        , m_Extent(extent)
     {
     }
 
@@ -23,146 +19,152 @@ namespace Teacup
         Shutdown();
     }
 
-    void VulkanRender::CreatePipelineLayout()
+    void VulkanRender::CreateRenderPass()
     {
-        VkPushConstantRange pCon{};
-        pCon.stageFlags = VK_SHADER_STAGE_VERTEX_BIT|VK_SHADER_STAGE_FRAGMENT_BIT;
-        pCon.offset = 0;
-        pCon.size = sizeof(PushConstants);
-
-        VkPipelineLayoutCreateInfo pif = {};
-        pif.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-        pif.setLayoutCount = 0;
-        pif.pSetLayouts = nullptr;
-        pif.pushConstantRangeCount=1;
-        pif.pPushConstantRanges = &pCon;
-        if (IsVkError(vkCreatePipelineLayout(m_Device.GetVulkanDevice(),&pif,nullptr,&m_PipelineLayout))!=VK_SUCCESS)
-            TC_CORE_ERROR("vkCreatePipelineLayout failed");
-    }
-
-    void VulkanRender::CreatePipeline()
-    {
-        auto pipelineConfig=VulkanPipeline::DefaultPipelineConfigInfo(m_SwapChain->width(),m_SwapChain->height());
-        pipelineConfig.renderPass = m_RenderPass->GetRenderPass();
-        pipelineConfig.pipelineLayout =m_PipelineLayout;
-        pipelineConfig.subpass = 0;
-        m_Pipeline=CreateUniPtr<VulkanPipeline>(m_Device,"shaders/simple.vert.spv",
-            "shaders/simple.frag.spv",pipelineConfig);
+        m_RenderPass = CreateUniPtr<VulkanRenderPass>(
+            m_Device,
+            m_SwapChain->GetSwapChainImageFormat(),
+            m_SwapChain->FindDepthFormat());
     }
 
     void VulkanRender::CreateFramebuffers()
     {
-        m_FrameBufferSet=CreateUniPtr<VulkanFrameBufferSet>(*m_SwapChain,m_Device,*m_RenderPass);
+        m_FrameBufferSet = CreateUniPtr<VulkanFrameBufferSet>(
+            *m_SwapChain,
+            m_Device,
+            *m_RenderPass);
+
         m_FrameBufferSet->Create();
-    }
-
-    void VulkanRender::RecreateSwapChain(VkExtent2D extent)
-    {
-        vkDeviceWaitIdle(m_Device.GetVulkanDevice());
-
-        VkFormat oldFormat = m_SwapChain->GetSwapChainImageFormat();
-        m_FrameBufferSet->Destroy();
-        m_SwapChain->RecreateSwapChain(extent);
-
-        if (m_SwapChain->GetSwapChainImageFormat() != oldFormat)
-        {
-            m_RenderPass.reset();
-            CreateRenderPass();
-
-            m_Pipeline.reset();
-            CreatePipeline();
-        }
-        m_FrameBufferSet->Create();
-        m_FrameContext.reset();
-        CreateFrameContext();
-        m_Pipeline.reset();
-        CreatePipeline();
     }
 
     void VulkanRender::CreateFrameContext()
     {
-        m_FrameContext=CreateUniPtr<VulkanFrameContext>(m_Device,m_SwapChain->GetImageCount());
+        m_FrameContext = CreateUniPtr<VulkanFrameContext>(
+            m_Device,
+            static_cast<uint32_t>(m_SwapChain->GetImageCount()));
+    }
+
+    void VulkanRender::RecreateSwapChain(VkExtent2D extent)
+    {
+        if (!m_SwapChain)
+            return;
+
+        vkDeviceWaitIdle(m_Device.GetVulkanDevice());
+
+        const VkFormat oldFormat =
+            m_SwapChain->GetSwapChainImageFormat();
+
+        if (m_FrameBufferSet)
+            m_FrameBufferSet->Destroy();
+
+        m_SwapChain->RecreateSwapChain(extent);
+
+        if (m_SwapChain->GetSwapChainImageFormat() != oldFormat)
+        {
+            // FrameBufferSet 持有 RenderPass 的引用，render pass 重建后
+            // 不能继续复用旧的 framebuffer set。
+            m_FrameBufferSet.reset();
+            m_RenderPass.reset();
+            CreateRenderPass();
+            CreateFramebuffers();
+        }
+        else
+        {
+            m_FrameBufferSet->Create();
+        }
+
+        m_FrameContext.reset();
+        CreateFrameContext();
+
+        m_Extent = m_SwapChain->GetSwapChainExtent();
     }
 
     void VulkanRender::Init()
     {
-        m_SwapChain=CreateUniPtr<VulkanSwapChain>(m_Device,m_Extent2D);
+        m_SwapChain = CreateUniPtr<VulkanSwapChain>(
+            m_Device,
+            m_Extent);
+
         CreateFrameContext();
         CreateRenderPass();
-        CreatePipelineLayout();
-        CreatePipeline();
         CreateFramebuffers();
 
-        std::vector<VulkanMesh::Vertex> vertices =
-        {
-            {{0.0f, -0.5}, {0.0f, 0.0f, 1.0f}},
-            {{-0.5f, 0.5f}, {1.0f, 0.0f, 0.0f}},
-            {{0.5f, 0.5f}, {0.0f, 1.0f, 0.0f}}
-        };
-
-        LoadMesh(vertices);
+        m_Extent = m_SwapChain->GetSwapChainExtent();
     }
 
     void VulkanRender::Shutdown()
     {
-        if (m_Device.GetVulkanDevice()!=VK_NULL_HANDLE) {
+        if (m_Device.GetVulkanDevice() != VK_NULL_HANDLE)
             vkDeviceWaitIdle(m_Device.GetVulkanDevice());
-        }
 
         m_FrameBufferSet.reset();
-        m_Mesh.reset();
-        m_Pipeline.reset();
-
         m_FrameContext.reset();
-
         m_RenderPass.reset();
-        if (m_PipelineLayout!=VK_NULL_HANDLE)
-        {
-            vkDestroyPipelineLayout(m_Device.GetVulkanDevice(),m_PipelineLayout,nullptr);
-            m_PipelineLayout=VK_NULL_HANDLE;
-        }
-
         m_SwapChain.reset();
+
+        m_CommandBuffer = VK_NULL_HANDLE;
+        m_FrameActive = false;
     }
 
-    void VulkanRender::BeginFrame()
+    bool VulkanRender::BeginFrame()
     {
-    }
-
-    void VulkanRender::EndFrame()
-    {
-    }
-
-    void VulkanRender::Draw()
-    {
-        uint32_t imageIndex = 0;
-
-        VkResult result = m_FrameContext->AcquireNextImage(&imageIndex,*m_SwapChain);
-
-        if (result == VK_ERROR_OUT_OF_DATE_KHR)
+        if (!m_SwapChain || !m_FrameContext ||
+            !m_RenderPass || !m_FrameBufferSet)
         {
-            RecreateSwapChain(m_Extent2D);
-            return;
-        }
-        if (IsVkError(result))
-        {
-            throw std::runtime_error("VulkanRender::Draw(): vkAcquireNextImage() failed");
+            return false;
         }
 
-        VkCommandBuffer cmd =
+        if (m_ResizePending)
+        {
+            m_ResizePending = false;
+            RecreateSwapChain(m_PendingExtent);
+        }
+
+        const VkResult acquire =
+            m_FrameContext->AcquireNextImage(
+                &m_ImageIndex,
+                *m_SwapChain);
+
+        if (acquire == VK_ERROR_OUT_OF_DATE_KHR ||
+            acquire == VK_SUBOPTIMAL_KHR)
+        {
+            m_ResizePending = true;
+            m_PendingExtent = m_Extent;
+            return false;
+        }
+
+        if (acquire != VK_SUCCESS)
+        {
+            throw std::runtime_error(
+                "VulkanRender::BeginFrame: acquire failed");
+        }
+
+        m_CommandBuffer =
             m_FrameContext->GetCommandBuffer();
 
-        vkResetCommandBuffer(cmd, 0);
+        vkResetCommandBuffer(m_CommandBuffer, 0);
 
         VkCommandBufferBeginInfo beginInfo{};
-        beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-        vkBeginCommandBuffer(cmd, &beginInfo);
+        beginInfo.sType =
+            VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+
+        if (vkBeginCommandBuffer(
+                m_CommandBuffer,
+                &beginInfo) != VK_SUCCESS)
+        {
+            throw std::runtime_error(
+                "VulkanRender::BeginFrame: begin command buffer failed");
+        }
 
         VkRenderPassBeginInfo renderPassInfo{};
-        renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-        renderPassInfo.renderPass = m_RenderPass->GetRenderPass();
-        renderPassInfo.framebuffer = m_FrameBufferSet->GetFramebuffer(imageIndex);
-        renderPassInfo.renderArea.extent = m_SwapChain->GetSwapChainExtent();
+        renderPassInfo.sType =
+            VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
+        renderPassInfo.renderPass =
+            m_RenderPass->GetRenderPass();
+        renderPassInfo.framebuffer =
+            m_FrameBufferSet->GetFramebuffer(m_ImageIndex);
+        renderPassInfo.renderArea.extent =
+            m_SwapChain->GetSwapChainExtent();
 
         std::array<VkClearValue, 2> clearValues{};
         clearValues[0].color = {0.1f, 0.1f, 0.2f, 1.0f};
@@ -170,53 +172,57 @@ namespace Teacup
 
         renderPassInfo.clearValueCount =
             static_cast<uint32_t>(clearValues.size());
-        renderPassInfo.pClearValues = clearValues.data();
+        renderPassInfo.pClearValues =
+            clearValues.data();
 
-        vkCmdBeginRenderPass(cmd, &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
+        vkCmdBeginRenderPass(
+            m_CommandBuffer,
+            &renderPassInfo,
+            VK_SUBPASS_CONTENTS_INLINE);
 
-        m_Pipeline->Bind(cmd);
-        m_Mesh->Bind(cmd);
+        m_FrameActive = true;
+        return true;
+    }
 
-        //------------Test------------------------
-
-        float t= (TeaTime::GetDeltaTime()/10.0f);
-        float v=0.1f;
-        for (int i = 0; i < 6; i++)
-        {
-            PushConstants pushConstants{};
-            pushConstants.transform=glm::mat2(1.5,-2,1.6,1.7);
-            pushConstants.offset={t*v,0.1*i};
-            pushConstants.color={0.15*i,0.1+i*0.04,0.1*i+0.2};
-
-            vkCmdPushConstants(
-                cmd,
-                m_PipelineLayout,
-                VK_SHADER_STAGE_FRAGMENT_BIT | VK_SHADER_STAGE_VERTEX_BIT
-                , 0, sizeof(PushConstants), &pushConstants);
-
-            m_Mesh->Draw(cmd);
-        }
-
+    void VulkanRender::EndFrame()
+    {
+        if (!m_FrameActive)
+            return;
 
         if (m_OverlayCallback)
-            m_OverlayCallback(cmd);
+            m_OverlayCallback(m_CommandBuffer);
 
-        //------------Test------------------------
+        vkCmdEndRenderPass(m_CommandBuffer);
+        vkEndCommandBuffer(m_CommandBuffer);
 
-        vkCmdEndRenderPass(cmd);
-        vkEndCommandBuffer(cmd);
+        const VkResult present =
+            m_FrameContext->SubmitCommandBuffers(
+                &m_CommandBuffer,
+                &m_ImageIndex,
+                *m_SwapChain);
 
-        m_FrameContext->SubmitCommandBuffers(&cmd, &imageIndex,*m_SwapChain);
+        m_FrameActive = false;
+        m_CommandBuffer = VK_NULL_HANDLE;
+
+        if (present == VK_ERROR_OUT_OF_DATE_KHR ||
+            present == VK_SUBOPTIMAL_KHR)
+        {
+            m_ResizePending = true;
+            m_PendingExtent = m_Extent;
+        }
+        else if (present != VK_SUCCESS)
+        {
+            throw std::runtime_error(
+                "VulkanRender::EndFrame: present failed");
+        }
     }
 
     void VulkanRender::OnWindowResized(uint32_t width, uint32_t height)
     {
-        VkExtent2D actualExtent{width,height};
-        RecreateSwapChain(actualExtent);
-    }
+        if (width == 0 || height == 0)
+            return;
 
-    void VulkanRender::LoadMesh(std::vector<VulkanMesh::Vertex>& vertices)
-    {
-        m_Mesh=CreateUniPtr<VulkanMesh>(m_Device,vertices);
+        m_PendingExtent = { width, height };
+        m_ResizePending = true;
     }
 }

@@ -1,6 +1,8 @@
 #pragma once
 
 #include <sstream>
+#include <fstream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 #include <algorithm>

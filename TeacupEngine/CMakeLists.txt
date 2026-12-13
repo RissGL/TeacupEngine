@@ -100,7 +100,16 @@ add_library(TeacupEngine SHARED ${ENGINE_SOURCES}
         TeacupEngine/src/Core/Editor/EditorLayer.cpp
         TeacupEngine/src/Core/Editor/EditorLayer.h
         TeacupEngine/src/Platform/Vulkan/Buffer/VulkanBuffer.cpp
-        TeacupEngine/src/Platform/Vulkan/Buffer/VulkanBuffer.h)
+        TeacupEngine/src/Platform/Vulkan/Buffer/VulkanBuffer.h
+        TeacupEngine/src/Core/ECS/SimpleObj.cpp
+        TeacupEngine/src/Core/ECS/SimpleObj.h
+        TeacupEngine/src/Core/ECS/SimpleScene.cpp
+        TeacupEngine/src/Core/ECS/SimpleScene.h
+        TeacupEngine/src/Core/Renderer/Renderer2D.cpp
+        TeacupEngine/src/Core/Renderer/Renderer2D.h
+        TeacupEngine/src/Core/Camera/Camera.h
+        TeacupEngine/src/Core/Camera/OrthographicCamera.cpp
+        TeacupEngine/src/Core/Camera/OrthographicCamera.h)
 
 target_include_directories(TeacupEngine
     PUBLIC
