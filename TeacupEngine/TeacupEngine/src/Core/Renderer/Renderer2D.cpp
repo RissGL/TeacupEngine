@@ -14,6 +14,8 @@
 
 #include <SDL3/SDL.h>
 
+#include "Platform/Vulkan/VulkanTexture2D.h"
+
 namespace Teacup
 {
     namespace
@@ -23,6 +25,19 @@ namespace Teacup
             glm::vec3 Position;
             glm::vec4 Color;
             glm::vec2 TexCoord;
+        };
+
+        struct Batch
+        {
+            VkDescriptorSet DescriptorSet = VK_NULL_HANDLE;
+            uint32_t FirstQuad = 0;
+            uint32_t QuadCount = 0;
+        };
+
+        struct TextureEntry
+        {
+            std::unique_ptr<VulkanTexture2D> Texture;
+            VkDescriptorSet DescriptorSet = VK_NULL_HANDLE;
         };
 
         struct Renderer2DData
@@ -38,13 +53,22 @@ namespace Teacup
             VkPipelineLayout PipelineLayout = VK_NULL_HANDLE;
             VkPipeline Pipeline = VK_NULL_HANDLE;
 
+            VkDescriptorSetLayout DescriptorSetLayout = VK_NULL_HANDLE;
+            VkDescriptorPool DescriptorPool = VK_NULL_HANDLE;
+            VkDescriptorSet WhiteTextureDescriptorSet = VK_NULL_HANDLE;
+
+            std::unique_ptr<VulkanTexture2D> WhiteTexture;
+            std::vector<TextureEntry> Textures;
+
             std::unique_ptr<VulkanBuffer> VertexBuffer;
             std::unique_ptr<VulkanBuffer> IndexBuffer;
 
             std::vector<QuadVertex> Vertices;
+            std::vector<Batch> Batches;
             uint32_t QuadCount = 0;
 
             glm::mat4 ViewProjection{1.0f};
+
             bool Initialized = false;
         };
 
@@ -181,6 +205,144 @@ namespace Teacup
                 0);
         }
 
+        static constexpr uint32_t MaxTextures = 1024;
+
+        static void CreateDescriptors()
+        {
+            VkDescriptorSetLayoutBinding binding{};
+            binding.binding = 0;
+            binding.descriptorType =
+                VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+            binding.descriptorCount = 1;
+            binding.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+
+            VkDescriptorSetLayoutCreateInfo layoutInfo{};
+            layoutInfo.sType =
+                VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+            layoutInfo.bindingCount = 1;
+            layoutInfo.pBindings = &binding;
+
+            if (vkCreateDescriptorSetLayout(
+                    s_Data.Device->GetVulkanDevice(),
+                    &layoutInfo,
+                    nullptr,
+                    &s_Data.DescriptorSetLayout) != VK_SUCCESS)
+            {
+                throw std::runtime_error(
+                    "Failed to create Renderer2D descriptor layout");
+            }
+
+            VkDescriptorPoolSize poolSize{};
+            poolSize.type =
+                VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+            poolSize.descriptorCount = MaxTextures;
+
+            VkDescriptorPoolCreateInfo poolInfo{};
+            poolInfo.sType =
+                VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+            poolInfo.maxSets = MaxTextures;
+            poolInfo.poolSizeCount = 1;
+            poolInfo.pPoolSizes = &poolSize;
+
+            if (vkCreateDescriptorPool(
+                    s_Data.Device->GetVulkanDevice(),
+                    &poolInfo,
+                    nullptr,
+                    &s_Data.DescriptorPool) != VK_SUCCESS)
+            {
+                throw std::runtime_error(
+                    "Failed to create Renderer2D descriptor pool");
+            }
+        }
+
+        static VkDescriptorSet AllocateTextureDescriptorSet()
+        {
+            VkDescriptorSetAllocateInfo allocInfo{};
+            allocInfo.sType =
+                VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+            allocInfo.descriptorPool = s_Data.DescriptorPool;
+            allocInfo.descriptorSetCount = 1;
+            allocInfo.pSetLayouts = &s_Data.DescriptorSetLayout;
+
+            VkDescriptorSet set = VK_NULL_HANDLE;
+
+            if (vkAllocateDescriptorSets(
+                    s_Data.Device->GetVulkanDevice(),
+                    &allocInfo,
+                    &set) != VK_SUCCESS)
+            {
+                throw std::runtime_error(
+                    "Failed to allocate texture descriptor set");
+            }
+
+            return set;
+        }
+
+        static void WriteTextureDescriptor(
+            VkDescriptorSet set,
+            const VulkanTexture2D& texture)
+        {
+            VkDescriptorImageInfo imageInfo{};
+            imageInfo.imageLayout =
+                VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+            imageInfo.imageView = texture.GetImageView();
+            imageInfo.sampler = texture.GetSampler();
+
+            VkWriteDescriptorSet write{};
+            write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+            write.dstSet = set;
+            write.dstBinding = 0;
+            write.descriptorCount = 1;
+            write.descriptorType =
+                VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+            write.pImageInfo = &imageInfo;
+
+            vkUpdateDescriptorSets(
+                s_Data.Device->GetVulkanDevice(),
+                1,
+                &write,
+                0,
+                nullptr);
+        }
+
+        static VkDescriptorSet GetTextureDescriptorSet(
+            const VulkanTexture2D* texture)
+        {
+            if (texture == nullptr)
+                return s_Data.WhiteTextureDescriptorSet;
+
+            for (const TextureEntry& entry : s_Data.Textures)
+            {
+                if (entry.Texture.get() == texture)
+                    return entry.DescriptorSet;
+            }
+
+            return s_Data.WhiteTextureDescriptorSet;
+        }
+
+        static void DestroyDescriptors()
+        {
+            VkDevice device = s_Data.Device->GetVulkanDevice();
+
+            if (s_Data.DescriptorPool != VK_NULL_HANDLE)
+            {
+                vkDestroyDescriptorPool(
+                    device,
+                    s_Data.DescriptorPool,
+                    nullptr);
+                s_Data.DescriptorPool = VK_NULL_HANDLE;
+            }
+
+            if (s_Data.DescriptorSetLayout != VK_NULL_HANDLE)
+            {
+                vkDestroyDescriptorSetLayout(
+                    device,
+                    s_Data.DescriptorSetLayout,
+                    nullptr);
+                s_Data.DescriptorSetLayout = VK_NULL_HANDLE;
+            }
+        }
+
         static void CreatePipeline()
         {
             const std::vector<char> vertCode =
@@ -313,9 +475,15 @@ namespace Teacup
             pushRange.stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
             pushRange.size = sizeof(glm::mat4);
 
+            VkDescriptorSetLayout setLayouts[] = {
+                s_Data.DescriptorSetLayout
+            };
+
             VkPipelineLayoutCreateInfo layoutInfo{};
             layoutInfo.sType =
                 VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+            layoutInfo.setLayoutCount = 1;
+            layoutInfo.pSetLayouts = setLayouts;
             layoutInfo.pushConstantRangeCount = 1;
             layoutInfo.pPushConstantRanges = &pushRange;
 
@@ -379,8 +547,11 @@ namespace Teacup
 
     void Renderer2D::Init(const Renderer2DConfig& config)
     {
-        if (config.Device == nullptr || config.RenderPass == VK_NULL_HANDLE)
+        if (config.Device == nullptr ||
+            config.RenderPass == VK_NULL_HANDLE)
+        {
             throw std::runtime_error("Renderer2D::Init: invalid config");
+        }
 
         Shutdown();
 
@@ -390,6 +561,23 @@ namespace Teacup
         s_Data.Vertices.reserve(Renderer2DData::MaxVertices);
 
         CreateBuffers();
+        CreateDescriptors();
+
+        uint32_t whitePixel = 0xffffffff;
+
+        s_Data.WhiteTexture = CreateUniPtr<VulkanTexture2D>(
+            *s_Data.Device,
+            1,
+            1,
+            &whitePixel);
+
+        s_Data.WhiteTextureDescriptorSet =
+            AllocateTextureDescriptorSet();
+
+        WriteTextureDescriptor(
+            s_Data.WhiteTextureDescriptorSet,
+            *s_Data.WhiteTexture);
+
         CreatePipeline();
 
         s_Data.Initialized = true;
@@ -398,12 +586,59 @@ namespace Teacup
     void Renderer2D::Shutdown()
     {
         if (s_Data.Device != nullptr)
+        {
             DestroyPipeline();
+            DestroyDescriptors();
+        }
 
+        s_Data.Textures.clear();
+
+        s_Data.WhiteTexture.reset();
         s_Data.VertexBuffer.reset();
         s_Data.IndexBuffer.reset();
         s_Data.Vertices.clear();
+
         s_Data = Renderer2DData{};
+    }
+
+    VulkanTexture2D* Renderer2D::LoadTexture(
+        const std::string& filePath)
+    {
+        if (!s_Data.Initialized)
+            return nullptr;
+
+        auto texture = std::make_unique<VulkanTexture2D>(
+            *s_Data.Device,
+            filePath);
+
+        VulkanTexture2D* raw = texture.get();
+
+        const VkDescriptorSet descriptorSet =
+            AllocateTextureDescriptorSet();
+
+        WriteTextureDescriptor(descriptorSet, *texture);
+
+        s_Data.Textures.push_back({
+            std::move(texture),
+            descriptorSet
+        });
+
+        return raw;
+    }
+
+    static void EnsureBatch(VkDescriptorSet descriptorSet)
+    {
+        if (!s_Data.Batches.empty() &&
+            s_Data.Batches.back().DescriptorSet == descriptorSet)
+        {
+            return;
+        }
+
+        Batch batch{};
+        batch.DescriptorSet = descriptorSet;
+        batch.FirstQuad = s_Data.QuadCount;
+        batch.QuadCount = 0;
+        s_Data.Batches.push_back(batch);
     }
 
     void Renderer2D::BeginScene(const OrthographicCamera& camera)
@@ -413,6 +648,7 @@ namespace Teacup
 
         s_Data.ViewProjection = camera.GetViewProjectionMatrix();
         s_Data.Vertices.clear();
+        s_Data.Batches.clear();
         s_Data.QuadCount = 0;
     }
 
@@ -438,6 +674,8 @@ namespace Teacup
         if (s_Data.QuadCount >= Renderer2DData::MaxQuads)
             throw std::runtime_error("Renderer2D batch full");
 
+        EnsureBatch(s_Data.WhiteTextureDescriptorSet);
+
         const glm::vec2 min = position - size * 0.5f;
         const glm::vec2 max = position + size * 0.5f;
 
@@ -450,6 +688,37 @@ namespace Teacup
         s_Data.Vertices.push_back(
             {{min.x, max.y, 0.0f}, color, {0.0f, 1.0f}});
 
+        ++s_Data.Batches.back().QuadCount;
+        ++s_Data.QuadCount;
+    }
+
+    void Renderer2D::DrawQuad(
+    const glm::vec2& position,
+    const glm::vec2& size,
+    const VulkanTexture2D& texture,
+    const glm::vec4& tint)
+    {
+        if (!s_Data.Initialized)
+            return;
+
+        if (s_Data.QuadCount >= Renderer2DData::MaxQuads)
+            throw std::runtime_error("Renderer2D batch full");
+
+        EnsureBatch(GetTextureDescriptorSet(&texture));
+
+        const glm::vec2 min = position - size * 0.5f;
+        const glm::vec2 max = position + size * 0.5f;
+
+        s_Data.Vertices.push_back(
+            {{min.x, min.y, 0.0f}, tint, {0.0f, 0.0f}});
+        s_Data.Vertices.push_back(
+            {{max.x, min.y, 0.0f}, tint, {1.0f, 0.0f}});
+        s_Data.Vertices.push_back(
+            {{max.x, max.y, 0.0f}, tint, {1.0f, 1.0f}});
+        s_Data.Vertices.push_back(
+            {{min.x, max.y, 0.0f}, tint, {0.0f, 1.0f}});
+
+        ++s_Data.Batches.back().QuadCount;
         ++s_Data.QuadCount;
     }
 
@@ -498,13 +767,26 @@ namespace Teacup
             0,
             VK_INDEX_TYPE_UINT32);
 
-        vkCmdDrawIndexed(
-            commandBuffer,
-            s_Data.QuadCount * 6,
-            1,
-            0,
-            0,
-            0);
+        for (const Batch& batch : s_Data.Batches)
+        {
+            vkCmdBindDescriptorSets(
+                commandBuffer,
+                VK_PIPELINE_BIND_POINT_GRAPHICS,
+                s_Data.PipelineLayout,
+                0,
+                1,
+                &batch.DescriptorSet,
+                0,
+                nullptr);
+
+            vkCmdDrawIndexed(
+                commandBuffer,
+                batch.QuadCount * 6,
+                1,
+                batch.FirstQuad * 6,
+                0,
+                0);
+        }
     }
 
     void Renderer2D::OnResize(VkExtent2D extent)

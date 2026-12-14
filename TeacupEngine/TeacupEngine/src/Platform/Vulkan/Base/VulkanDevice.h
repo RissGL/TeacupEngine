@@ -103,6 +103,21 @@ namespace Teacup
             VkMemoryPropertyFlags properties,
             VkBuffer &buffer,
             VkDeviceMemory &bufferMemory);
+
+        VkCommandBuffer BeginSingleTimeCommands();
+        void EndSingleTimeCommands(VkCommandBuffer commandBuffer);
+
+        void TransitionImageLayout(
+            VkImage image,
+            VkFormat format,
+            VkImageLayout oldLayout,
+            VkImageLayout newLayout);
+
+        void CopyBufferToImage(
+            VkBuffer buffer,
+            VkImage image,
+            uint32_t width,
+            uint32_t height);
     private:
         void PickPhysicalDevice();
         void CreateLogicalDevice();

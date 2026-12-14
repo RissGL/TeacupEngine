@@ -101,15 +101,15 @@ add_library(TeacupEngine SHARED ${ENGINE_SOURCES}
         TeacupEngine/src/Core/Editor/EditorLayer.h
         TeacupEngine/src/Platform/Vulkan/Buffer/VulkanBuffer.cpp
         TeacupEngine/src/Platform/Vulkan/Buffer/VulkanBuffer.h
-        TeacupEngine/src/Core/ECS/SimpleObj.cpp
-        TeacupEngine/src/Core/ECS/SimpleObj.h
-        TeacupEngine/src/Core/ECS/SimpleScene.cpp
-        TeacupEngine/src/Core/ECS/SimpleScene.h
         TeacupEngine/src/Core/Renderer/Renderer2D.cpp
         TeacupEngine/src/Core/Renderer/Renderer2D.h
         TeacupEngine/src/Core/Camera/Camera.h
         TeacupEngine/src/Core/Camera/OrthographicCamera.cpp
-        TeacupEngine/src/Core/Camera/OrthographicCamera.h)
+        TeacupEngine/src/Core/Camera/OrthographicCamera.h
+        TeacupEngine/src/Platform/Vulkan/VulkanTexture2D.cpp
+        TeacupEngine/src/Platform/Vulkan/VulkanTexture2D.h
+        TeacupEngine/src/Core/ECS/Scene2D.cpp
+        TeacupEngine/src/Core/ECS/Scene2D.h)
 
 target_include_directories(TeacupEngine
     PUBLIC
@@ -232,6 +232,13 @@ add_custom_command(TARGET SandBox POST_BUILD
         "${SDL3_DLL}"
         "$<TARGET_FILE_DIR:SandBox>"
     COMMENT "Copying SDL3.dll next to SandBox.exe"
+)
+
+add_custom_command(TARGET SandBox POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/TeacupEngine/assets"
+        "$<TARGET_FILE_DIR:SandBox>/assets"
+    COMMENT "Copying assets next to SandBox.exe"
 )
 
 set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT SandBox)

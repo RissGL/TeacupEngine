@@ -14,6 +14,7 @@
 #include "UI/Imgui/ImGuiLayer.h"
 #include "Core/Camera/OrthographicCamera.h"
 #include "Core/Renderer/Renderer2D.h"
+#include "Platform/Vulkan/VulkanTexture2D.h"
 
 namespace Teacup
 {
@@ -59,11 +60,12 @@ namespace Teacup
 
         OrthographicCamera camera(-8.0f, 8.0f, -4.5f, 4.5f);
 
-        Renderer2DConfig rendererConfig{};
-        rendererConfig.Device = m_VulkanDevice.get();
-        rendererConfig.RenderPass = m_Render->GetRenderPass();
-        rendererConfig.Extent = m_Render->GetExtent();
-        Renderer2D::Init(rendererConfig);
+        Renderer2DConfig config{};
+        config.Device = m_VulkanDevice.get();
+        config.RenderPass = m_Render->GetRenderPass();
+        config.Extent = m_Render->GetExtent();
+
+        Renderer2D::Init(config);
 
         m_ImGuiLayer=CreateUniPtr<ImGuiLayer>(
             m_Window->GetSDLWindow(),
@@ -77,8 +79,12 @@ namespace Teacup
                 m_ImGuiLayer->Render(commandBuffer);
             });
 
+
         m_EditorLayer=new EditorLayer();
         PushLayer(m_EditorLayer);
+
+        VulkanTexture2D* texture =
+            Renderer2D::LoadTexture("assets/testTex.png");
 
         while (m_Running) {
             TeaTime::OnUpdate();
@@ -102,17 +108,18 @@ namespace Teacup
             if (m_Render->BeginFrame())
             {
                 VkCommandBuffer commandBuffer =
-                    m_Render->GetCommandBuffer();
+                        m_Render->GetCommandBuffer();
 
                 Renderer2D::BeginScene(camera);
-                Renderer2D::DrawQuad(
-                    {0.0f, 0.0f},
-                    {1.0f, 1.0f},
-                    {1.0f, 0.2f, 0.2f, 1.0f});
-                Renderer2D::DrawQuad(
-                    {1.5f, 0.0f},
-                    {1.0f, 1.0f},
-                    {0.2f, 0.4f, 1.0f, 1.0f});
+
+                if (texture != nullptr)
+                {
+                    Renderer2D::DrawQuad(
+                        {0.0f, 0.0f},
+                        {4.0f, 4.0f},
+                        *texture);
+                }
+
                 Renderer2D::EndScene();
                 Renderer2D::Flush(commandBuffer);
 

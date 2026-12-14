@@ -25,8 +25,13 @@ namespace Teacup
         void Init();
         void Shutdown();
 
-        bool BeginFrame();
-        void EndFrame();
+        bool BeginFrame();          // acquire + begin command buffer
+        VkCommandBuffer GetCommandBuffer();
+
+        void BeginSwapChainPass();  // begin swapchain render pass
+        void EndSwapChainPass();
+
+        void EndFrame();            // end command buffer + submit + present
 
         VkCommandBuffer GetCommandBuffer() const
         {

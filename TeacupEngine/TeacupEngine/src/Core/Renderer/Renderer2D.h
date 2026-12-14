@@ -10,9 +10,13 @@
 
 #include <vulkan/vulkan.h>
 #include <glm/glm.hpp>
+#include <string>
+
+#include "Base.h"
 
 namespace Teacup
 {
+    class VulkanTexture2D;
     class VulkanDevice;
     class OrthographicCamera;
 
@@ -29,6 +33,9 @@ namespace Teacup
         static void Init(const Renderer2DConfig& config);
         static void Shutdown();
 
+        static VulkanTexture2D* LoadTexture(
+            const std::string& filePath);
+
         static void BeginScene(const OrthographicCamera& camera);
         static void EndScene();
 
@@ -36,6 +43,12 @@ namespace Teacup
             const glm::vec2& position,
             const glm::vec2& size,
             const glm::vec4& color);
+
+        static void DrawQuad(
+            const glm::vec2 &position,
+            const glm::vec2 &size,
+            const VulkanTexture2D &texture,
+            const glm::vec4 &tint = glm::vec4(1.0f));
 
         static void Flush(VkCommandBuffer commandBuffer);
 
