@@ -14,7 +14,9 @@
 #include "UI/Imgui/ImGuiLayer.h"
 #include "Core/Camera/OrthographicCamera.h"
 #include "Core/Renderer/Renderer2D.h"
-#include "Platform/Vulkan/VulkanTexture2D.h"
+#include "Renderer/SceneRenderer2D.h"
+#include "ECS/Scene2D.h"
+
 
 namespace Teacup
 {
@@ -23,15 +25,8 @@ namespace Teacup
     {
         m_Running = true;
         m_LayerStack = CreateUniPtr<LayerStack>();
-    }
+        m_Scene = CreateUniPtr<Scene2D>();
 
-    Application::~Application()
-    {
-        Shutdown();
-    }
-
-    void Application::Run()
-    {
         SDL_SetMainReady();
         if (!SDL_Init(SDL_INIT_VIDEO)) {
             SDL_Log("SDL_Init: %s", SDL_GetError());
@@ -80,11 +75,22 @@ namespace Teacup
             });
 
 
-        m_EditorLayer=new EditorLayer();
+        m_EditorLayer = new EditorLayer(*m_Scene);
         PushLayer(m_EditorLayer);
 
+
+    }
+
+    Application::~Application()
+    {
+        Shutdown();
+    }
+
+    void Application::Run()
+    {
+
         VulkanTexture2D* texture =
-            Renderer2D::LoadTexture("assets/testTex.png");
+                Renderer2D::LoadTexture("assets/testTex.png");
 
         while (m_Running) {
             TeaTime::OnUpdate();
@@ -110,18 +116,9 @@ namespace Teacup
                 VkCommandBuffer commandBuffer =
                         m_Render->GetCommandBuffer();
 
-                Renderer2D::BeginScene(camera);
-
-                if (texture != nullptr)
-                {
-                    Renderer2D::DrawQuad(
-                        {0.0f, 0.0f},
-                        {4.0f, 4.0f},
-                        *texture);
-                }
-
-                Renderer2D::EndScene();
-                Renderer2D::Flush(commandBuffer);
+                SceneRenderer2D::Render(
+                    *m_Scene,
+                    commandBuffer);
 
                 m_Render->EndFrame();
             }
@@ -133,33 +130,6 @@ namespace Teacup
         }
 
         Shutdown();
-    }
-
-    void Application::Shutdown()
-    {
-        if (m_Render)
-            m_Render->ClearOverlayCallback();
-
-        if (m_VulkanDevice)
-        {
-            const VkDevice device =
-                m_VulkanDevice->GetVulkanDevice();
-
-            if (device != VK_NULL_HANDLE)
-                vkDeviceWaitIdle(device);
-        }
-
-        Renderer2D::Shutdown();
-
-        m_LayerStack.reset();
-        m_ImGuiLayer.reset();
-
-        m_Render.reset();
-        m_VulkanDevice.reset();
-        m_VulkanContext.reset();
-        m_Window.reset();
-
-        SDL_Quit();
     }
 
     void Application::OnUpdate(float dt)
@@ -182,6 +152,34 @@ namespace Teacup
     bool Application::RemoveLayer(Layer &layer)
     {
         return m_LayerStack->RemoveLayer(layer);
+    }
+
+    void Application::Shutdown()
+    {
+        if (m_Render)
+            m_Render->ClearOverlayCallback();
+
+        if (m_VulkanDevice)
+        {
+            const VkDevice device =
+                    m_VulkanDevice->GetVulkanDevice();
+
+            if (device != VK_NULL_HANDLE)
+                vkDeviceWaitIdle(device);
+        }
+
+        Renderer2D::Shutdown();
+
+        m_LayerStack.reset();
+        m_Scene.reset();
+        m_ImGuiLayer.reset();
+
+        m_Render.reset();
+        m_VulkanDevice.reset();
+        m_VulkanContext.reset();
+        m_Window.reset();
+
+        SDL_Quit();
     }
 
 
@@ -210,7 +208,7 @@ namespace Teacup
                     static_cast<uint32_t>(m_Window->GetHeight()));
                 Renderer2D::OnResize(
                     { static_cast<uint32_t>(m_Window->GetWidth()),
-                      static_cast<uint32_t>(m_Window->GetHeight()) });
+                        static_cast<uint32_t>(m_Window->GetHeight()) });
                 break;
         }
     }

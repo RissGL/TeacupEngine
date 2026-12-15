@@ -109,7 +109,9 @@ add_library(TeacupEngine SHARED ${ENGINE_SOURCES}
         TeacupEngine/src/Platform/Vulkan/VulkanTexture2D.cpp
         TeacupEngine/src/Platform/Vulkan/VulkanTexture2D.h
         TeacupEngine/src/Core/ECS/Scene2D.cpp
-        TeacupEngine/src/Core/ECS/Scene2D.h)
+        TeacupEngine/src/Core/ECS/Scene2D.h
+        TeacupEngine/src/Core/Renderer/SceneRenderer2D.cpp
+        TeacupEngine/src/Core/Renderer/SceneRenderer2D.h)
 
 target_include_directories(TeacupEngine
     PUBLIC

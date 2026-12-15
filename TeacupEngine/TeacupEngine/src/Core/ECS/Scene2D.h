@@ -17,6 +17,7 @@ namespace Teacup
 
     class Scene2D
     {
+    public:
         Scene2D();
 
         OrthographicCamera& GetCamera() { return m_Camera; }

@@ -12,10 +12,11 @@
 
 namespace Teacup
 {
+    class Scene2D;
     class EditorLayer:public Layer
     {
     public:
-        EditorLayer();
+        EditorLayer(Scene2D& scene);
         ~EditorLayer();
 
         void OnAttach() override;
@@ -23,6 +24,10 @@ namespace Teacup
         void OnEvent(Teacup::Event &event) override;
         void OnUpdate(float deltaTime) override;
         void OnImGuiRender(float dt) override;
+
+        private:
+        Scene2D& m_Scene;
+        int m_SelectedQuad=-1;
     };
 } // Teacup
 

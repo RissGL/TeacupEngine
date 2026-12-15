@@ -10,6 +10,7 @@ union SDL_Event;
 
 namespace Teacup
 {
+    class Scene2D;
     class VulkanRender;
     class VulkanDevice;
     class VulkanContext;
@@ -37,7 +38,6 @@ namespace Teacup
     private:
         void HandleSDLEvent(const SDL_Event &event);
 
-
         int lunchWindowWidth = 1920;
         int lunchWindowHeight = 1080;
 
@@ -49,7 +49,7 @@ namespace Teacup
         UniPtr<LayerStack> m_LayerStack;
 
         UniPtr<ImGuiLayer> m_ImGuiLayer;
-
+        UniPtr<Scene2D> m_Scene;
         EditorLayer* m_EditorLayer;
         bool m_Running;
     };
