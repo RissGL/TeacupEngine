@@ -25,15 +25,64 @@ namespace Teacup
         template<typename Fn>
         void Each(Fn&& fn) const
         {
-            for (auto& [entity, components] : m_World.entities)
+            if constexpr (sizeof...(Components) == 0)
             {
-                if (!ContainsAll<Components...>(components))
-                    continue;
+                for (auto& [entity, components] : m_World.entities)
+                    std::invoke(fn, entity);
+                return;
+            }
+            else
+            {
+                const SparseSet<EntityIndex, 32>* candidate = nullptr;
+                bool possible = true;
 
-                std::invoke(
-                    fn,
-                    entity,
-                    GetComponent<Components>(components)...);
+                auto consider = [&]<typename T>()
+                {
+                    const ComponentID index =
+                        IndexGetter<Component>::Get<std::decay_t<T>>();
+
+                    auto it = m_World.componentMap.find(index);
+                    if (it == m_World.componentMap.end())
+                    {
+                        possible = false;
+                        return;
+                    }
+
+                    const auto& set = it->second.sparseSet;
+
+                    if (candidate == nullptr ||
+                        set.Size() < candidate->Size())
+                    {
+                        candidate = &set;
+                    }
+                };
+
+                (consider.template operator()<Components>(), ...);
+
+                if (!possible || candidate == nullptr)
+                    return;
+
+                for (EntityIndex entityIndex : *candidate)
+                {
+                    if (entityIndex >= m_World.entityGenerations.size())
+                        continue;
+
+                    Entity entity{
+                        entityIndex,
+                        m_World.entityGenerations[entityIndex] };
+
+                    auto entityIt = m_World.entities.find(entity);
+                    if (entityIt == m_World.entities.end())
+                        continue;
+
+                    if (!ContainsAll<Components...>(entityIt->second))
+                        continue;
+
+                    std::invoke(
+                        fn,
+                        entity,
+                        GetComponent<Components>(entityIt->second)...);
+                }
             }
         }
 
@@ -43,10 +92,9 @@ namespace Teacup
             const ECSWorld::ComponentContainer& components)
         {
             return (
-                ... &&
-                components.find(
-                    IndexGetter<Component>::Get<std::decay_t<Ts>>())
-                    != components.end());
+                (components.find(
+                     IndexGetter<Component>::Get<std::decay_t<Ts>>())
+                 != components.end()) && ...);
         }
 
         template<typename T>

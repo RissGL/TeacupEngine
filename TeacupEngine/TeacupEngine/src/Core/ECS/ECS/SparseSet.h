@@ -69,11 +69,29 @@ namespace Teacup
             sparse.clear();
         }
 
+        size_t Size() const
+        {
+            return density.size();
+        }
+
+        bool Empty() const
+        {
+            return density.empty();
+        }
+
         auto begin()
         {
             return density.begin();
         }
         auto end()
+        {
+            return density.end();
+        }
+        auto begin() const
+        {
+            return density.begin();
+        }
+        auto end() const
         {
             return density.end();
         }

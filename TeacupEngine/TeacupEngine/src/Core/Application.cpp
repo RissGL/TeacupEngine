@@ -15,6 +15,7 @@
 #include "Core/Camera/OrthographicCamera.h"
 #include "Core/Renderer/Renderer2D.h"
 #include "Renderer/SceneRenderer2D.h"
+#include "ECS/ECSPch.h"
 #include "ECS/Scene2D.h"
 
 
@@ -107,9 +108,14 @@ namespace Teacup
             }
             if (!m_Running)
                 break;
+
+            m_Scene->Update(dt);
+
             m_ImGuiLayer->BeginFrame();
             m_LayerStack->OnImGuiRender(dt);
             m_ImGuiLayer->EndFrame();
+
+            m_Scene->FlushCommands();
 
             if (m_Render->BeginFrame())
             {

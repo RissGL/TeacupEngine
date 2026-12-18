@@ -18,22 +18,33 @@ namespace Teacup
     template<typename... Components>
     class Queryer;
 
-    using Entity =uint32_t;
+    using EntityIndex = uint32_t;
     using ComponentID = uint32_t;
 
-    template <typename T,typename = std::enable_if<std::is_integral_v<T>>>
-    struct IDGenerator final
+    struct Entity
     {
-    public:
-        static T Gen()
-        {
-            return curIdx++;
-        }
-    private:
-        inline static T curIdx = 0;
-    };
+        EntityIndex Index = std::numeric_limits<EntityIndex>::max();
+        uint32_t Generation = 0;
 
-    using EntityGenerator=IDGenerator<Entity>;
+        friend bool operator==(const Entity&, const Entity&) = default;
+    };
+}
+
+namespace std
+{
+    template<>
+    struct hash<Teacup::Entity>
+    {
+        size_t operator()(const Teacup::Entity& entity) const noexcept
+        {
+            return (static_cast<uint64_t>(entity.Index) << 32) ^
+                   static_cast<uint64_t>(entity.Generation);
+        }
+    };
+}
+
+namespace Teacup
+{
 
     struct Resource{};
     struct Component{};
@@ -109,6 +120,12 @@ namespace Teacup
         }
 
         using ComponentContainer= std::unordered_map<ComponentID,void*>;
+
+        bool IsEntityAlive(Entity entity) const
+        {
+            return IsEntityHandleValid(entity) &&
+                   entities.find(entity) != entities.end();
+        }
     private:
         struct Pool final
         {
@@ -161,26 +178,74 @@ namespace Teacup
         struct ComponentInfo
         {
             Pool pool;
-            SparseSet<Entity,32> sparseSet;
+            SparseSet<EntityIndex,32> sparseSet;
 
-            void AddEntity(Entity entity){sparseSet.Add(entity); }
-            void RemoveEntity(Entity entity){sparseSet.Remove(entity); }
+            void AddEntity(Entity entity){sparseSet.Add(entity.Index); }
+            void RemoveEntity(Entity entity){sparseSet.Remove(entity.Index); }
         };
 
         using ComponentMap=std::unordered_map<ComponentID,ComponentInfo>;
         ComponentMap componentMap;
         std::unordered_map<Entity,ComponentContainer> entities;
 
+        std::vector<uint32_t> entityGenerations;
+        std::vector<EntityIndex> freeEntityIndices;
+
         // ECSCommands 的延迟命令在 Flush 时通过这些函数真正修改世界。
-        void EnsureEntityImmediate(Entity entity)
+        bool IsEntityHandleValid(Entity entity) const
         {
+            return entity.Index < entityGenerations.size() &&
+                   entityGenerations[entity.Index] == entity.Generation;
+        }
+
+        Entity AllocateEntity()
+        {
+            EntityIndex index;
+
+            if (!freeEntityIndices.empty())
+            {
+                index = freeEntityIndices.back();
+                freeEntityIndices.pop_back();
+            }
+            else
+            {
+                index = static_cast<EntityIndex>(
+                    entityGenerations.size());
+                entityGenerations.push_back(0);
+            }
+
+            return { index, entityGenerations[index] };
+        }
+
+        void ReleaseEntityHandle(Entity entity)
+        {
+            if (entity.Index >= entityGenerations.size())
+                return;
+
+            if (entityGenerations[entity.Index] != entity.Generation)
+                return;
+
+            // 递增版本号，使旧句柄失效后复用 Index。
+            ++entityGenerations[entity.Index];
+            freeEntityIndices.push_back(entity.Index);
+        }
+
+        bool EnsureEntityImmediate(Entity entity)
+        {
+            if (!IsEntityHandleValid(entity))
+                return false;
+
             entities.try_emplace(entity);
+            return true;
         }
 
         template<typename T>
         void AddComponentImmediate(Entity entity, T&& component)
         {
             using ComponentT = std::decay_t<T>;
+
+            if (!EnsureEntityImmediate(entity))
+                return;
 
             const ComponentID index =
                 IndexGetter<Component>::Get<ComponentT>();
@@ -210,7 +275,7 @@ namespace Teacup
                 *static_cast<ComponentT*>(elem) =
                     std::forward<T>(component);
 
-                componentInfo.sparseSet.Add(entity);
+                componentInfo.AddEntity(entity);
                 entityIt->second[index] = elem;
             }
         }
@@ -225,15 +290,17 @@ namespace Teacup
             {
                 auto& componentInfo = componentMap[id];
                 componentInfo.pool.Destroy(component);
-                componentInfo.sparseSet.Remove(entity);
+                componentInfo.RemoveEntity(entity);
             }
 
             entities.erase(it);
+            ReleaseEntityHandle(entity);
         }
 
         struct ResourcesInfo
         {
             void* resource = nullptr;
+            std::shared_ptr<void> owner;
 
             using CreateFunc = void*(*)(void);
             using DestroyFunc = void(*)(void*);
@@ -277,7 +344,7 @@ namespace Teacup
 
         for (auto& [id, info] : resources)
         {
-            if (info.resource && info.destroyFunc)
+            if (!info.owner && info.resource && info.destroyFunc)
                 info.destroyFunc(info.resource);
         }
     }

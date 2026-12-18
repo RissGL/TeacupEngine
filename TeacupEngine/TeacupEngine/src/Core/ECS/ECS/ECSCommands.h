@@ -23,7 +23,8 @@ namespace Teacup
         template<typename... Components>
         Entity Spawn(Components&&... components)
         {
-            Entity entity = EntityGenerator::Gen();
+            Entity entity = world.AllocateEntity();
+            pendingEntities.push_back(entity);
 
             auto componentTuple = std::make_tuple(
                 std::forward<Components>(components)...);
@@ -71,14 +72,19 @@ namespace Teacup
         {
             auto commands = std::move(pendingCommands);
             pendingCommands.clear();
+            pendingEntities.clear();
 
             for (auto& command : commands)
                 command();
         }
 
-        // 丢弃尚未应用的命令。
+        // 丢弃尚未应用的命令，并回收这些 Spawn 预留的实体句柄。
         void Clear()
         {
+            for (Entity entity : pendingEntities)
+                world.ReleaseEntityHandle(entity);
+
+            pendingEntities.clear();
             pendingCommands.clear();
         }
 
@@ -86,33 +92,36 @@ namespace Teacup
         ECSCommands& SetResource(T&& resource)
         {
             using ResourceT = std::decay_t<T>;
-            auto index = IndexGetter<Resource>::Get<ResourceT>();
 
-            if (world.resources.find(index) != world.resources.end())
-            {
-                TC_ASSERT_MSG(true, "Resource is already in use");
-                return *this;
-            }
+            ECSWorld* worldPtr = &world;
 
-            auto* resourcePtr =
-                new ResourceT(std::forward<T>(resource));
+            auto resourceValue = std::make_shared<ResourceT>(
+                std::forward<T>(resource));
 
-            auto [it, inserted] = world.resources.emplace(
-                index,
-                ECSWorld::ResourcesInfo(
-                    nullptr,
-                    [](void* elem)
+            pendingCommands.emplace_back(
+                [worldPtr, resourceValue = std::move(resourceValue)]() mutable
+                {
+                    const auto index =
+                        IndexGetter<Resource>::Get<ResourceT>();
+
+                    if (worldPtr->resources.find(index) !=
+                        worldPtr->resources.end())
                     {
-                        delete static_cast<ResourceT*>(elem);
-                    }));
+                        TC_ASSERT_MSG(true, "Resource is already in use");
+                        return;
+                    }
 
-            if (!inserted)
-            {
-                delete resourcePtr;
-                return *this;
-            }
+                    auto [it, inserted] = worldPtr->resources.emplace(
+                        index,
+                        ECSWorld::ResourcesInfo());
 
-            it->second.resource = resourcePtr;
+                    if (!inserted)
+                        return;
+
+                    it->second.resource = resourceValue.get();
+                    it->second.owner = std::move(resourceValue);
+                });
+
             return *this;
         }
 
@@ -122,25 +131,34 @@ namespace Teacup
             using ResourceT = std::decay_t<T>;
             (void)value;
 
-            auto index = IndexGetter<Resource>::Get<ResourceT>();
-            auto it = world.resources.find(index);
+            ECSWorld* worldPtr = &world;
 
-            if (it == world.resources.end())
-            {
-                TC_ASSERT_MSG(true, "Resource does not exist");
-                return *this;
-            }
+            pendingCommands.emplace_back(
+                [worldPtr]()
+                {
+                    const auto index =
+                        IndexGetter<Resource>::Get<ResourceT>();
 
-            if (it->second.resource && it->second.destroyFunc)
-                it->second.destroyFunc(it->second.resource);
+                    auto it = worldPtr->resources.find(index);
+                    if (it == worldPtr->resources.end())
+                    {
+                        TC_ASSERT_MSG(true, "Resource does not exist");
+                        return;
+                    }
 
-            world.resources.erase(it);
+                    if (it->second.resource && it->second.destroyFunc)
+                        it->second.destroyFunc(it->second.resource);
+
+                    worldPtr->resources.erase(it);
+                });
+
             return *this;
         }
 
     private:
         ECSWorld& world;
         std::vector<std::function<void()>> pendingCommands;
+        std::vector<Entity> pendingEntities;
     };
 }
 

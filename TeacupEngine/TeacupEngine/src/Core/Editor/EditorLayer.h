@@ -8,6 +8,7 @@
 
 #include "Tcpch.h"
 #include "Core/Layer/Layer.h"
+#include "Core/ECS/ECSPch.h"
 
 
 namespace Teacup
@@ -27,7 +28,7 @@ namespace Teacup
 
         private:
         Scene2D& m_Scene;
-        int m_SelectedQuad=-1;
+        Entity m_Selected{};
     };
 } // Teacup
 

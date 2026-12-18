@@ -6,22 +6,26 @@
 
 #include "Renderer2D.h"
 #include "Core/ECS/Scene2D.h"
+#include "Core/ECS/ECSPch.h"
 
 namespace Teacup
 {
     void SceneRenderer2D::Render(
-    const Scene2D& scene,
+    Scene2D& scene,
     VkCommandBuffer commandBuffer)
     {
         Renderer2D::BeginScene(scene.GetCamera());
 
-        for (const Quad2D& quad : scene.GetQuads())
-        {
-            Renderer2D::DrawQuad(
-                quad.Position,
-                quad.Size,
-                quad.Color);
-        }
+        ECSQueryer queryer(scene.GetWorld());
+
+        queryer.Query<TransformComponent, QuadRendererComponent>().Each(
+            [](Entity, TransformComponent& transform, QuadRendererComponent& renderer)
+            {
+                Renderer2D::DrawQuad(
+                    transform.Position,
+                    renderer.Size * transform.Scale,
+                    renderer.Color);
+            });
 
         Renderer2D::EndScene();
         Renderer2D::Flush(commandBuffer);

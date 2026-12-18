@@ -12,7 +12,7 @@ namespace Teacup
     class SceneRenderer2D
     {
         public:
-        static void Render(const Scene2D& scene,VkCommandBuffer commandBuffer);
+        static void Render(Scene2D& scene, VkCommandBuffer commandBuffer);
     };
 } // Teacup
 

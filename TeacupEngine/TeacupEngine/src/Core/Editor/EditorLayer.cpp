@@ -44,61 +44,74 @@ namespace Teacup
 
     void EditorLayer::OnImGuiRender(float)
     {
+        ECSWorld& world = m_Scene.GetWorld();
+        ECSCommands& commands = m_Scene.GetCommands();
+        ECSQueryer queryer(world);
+
         ImGui::Begin("Scene");
 
         if (ImGui::Button("Add Quad"))
         {
-            m_Scene.GetQuads().push_back({
-                {0.0f, 0.0f},
-                {1.0f, 1.0f},
-                {0.8f, 0.8f, 0.8f, 1.0f}
-            });
+            commands.Spawn(
+                TransformComponent{{0.0f, 0.0f}, 0.0f, {1.0f, 1.0f}},
+                QuadRendererComponent{{1.0f, 1.0f}, {0.8f, 0.8f, 0.8f, 1.0f}});
         }
 
-        auto& quads = m_Scene.GetQuads();
-
-        for (int i = 0; i < static_cast<int>(quads.size()); ++i)
-        {
-            ImGui::PushID(i);
-
-            const bool selected = (m_SelectedQuad == i);
-
-            if (ImGui::Selectable(
-                    ("Quad " + std::to_string(i)).c_str(),
-                    selected))
+        queryer.Query<TransformComponent, QuadRendererComponent>().Each(
+            [this](Entity entity, TransformComponent&, QuadRendererComponent&)
             {
-                m_SelectedQuad = i;
-            }
+                ImGui::PushID(static_cast<int>(entity.Index));
 
-            ImGui::PopID();
-        }
+                if (ImGui::Selectable(
+                        "Quad",
+                        m_Selected == entity))
+                {
+                    m_Selected = entity;
+                }
+
+                ImGui::PopID();
+            });
 
         ImGui::Separator();
 
-        if (m_SelectedQuad >= 0 &&
-            m_SelectedQuad < static_cast<int>(quads.size()))
+        if (world.IsEntityAlive(m_Selected))
         {
-            Quad2D& quad = quads[m_SelectedQuad];
+            queryer.Query<TransformComponent, QuadRendererComponent>().Each(
+                [this, &commands](
+                    Entity entity,
+                    TransformComponent& transform,
+                    QuadRendererComponent& renderer)
+                {
+                    if (entity != m_Selected)
+                        return;
 
-            ImGui::DragFloat2(
-                "Position",
-                &quad.Position.x,
-                0.1f);
+                    ImGui::DragFloat2(
+                        "Position",
+                        &transform.Position.x,
+                        0.1f);
 
-            ImGui::DragFloat2(
-                "Size",
-                &quad.Size.x,
-                0.1f);
+                    ImGui::DragFloat2(
+                        "Scale",
+                        &transform.Scale.x,
+                        0.1f,
+                        0.01f,
+                        100.0f);
 
-            ImGui::ColorEdit4(
-                "Color",
-                &quad.Color.x);
+                    ImGui::DragFloat2(
+                        "Size",
+                        &renderer.Size.x,
+                        0.1f);
 
-            if (ImGui::Button("Delete"))
-            {
-                quads.erase(quads.begin() + m_SelectedQuad);
-                m_SelectedQuad = -1;
-            }
+                    ImGui::ColorEdit4(
+                        "Color",
+                        &renderer.Color.x);
+
+                    if (ImGui::Button("Delete"))
+                    {
+                        commands.Destroy(entity);
+                        m_Selected = {};
+                    }
+                });
         }
 
         ImGui::End();
