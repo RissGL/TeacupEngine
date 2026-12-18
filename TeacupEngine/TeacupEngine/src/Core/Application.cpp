@@ -12,7 +12,6 @@
 #include "Platform/Vulkan/Base/VulkanDevice.h"
 #include "Platform/Vulkan/VulkanRender.h"
 #include "Platform/Vulkan/VulkanRenderTarget.h"
-#include "Platform/Vulkan/VulkanFullscreenPass.h"
 #include "Platform/Vulkan/VulkanFrameContext.h"
 #include "UI/Imgui/ImGuiLayer.h"
 #include "Core/Camera/OrthographicCamera.h"
@@ -79,20 +78,6 @@ namespace Teacup
 
         Renderer2D::Init(config);
 
-        for (uint32_t i = 0;
-             i < VulkanFrameContext::MAX_FRAMES_IN_FLIGHT;
-             ++i)
-        {
-            m_FullscreenPasses.push_back(
-                CreateUniPtr<VulkanFullscreenPass>(
-                    *m_VulkanDevice,
-                    m_Render->GetRenderPass(),
-                    renderExtent));
-
-            m_FullscreenPasses.back()->SetSource(
-                *m_SceneTargets[i]);
-        }
-
         m_ImGuiLayer=CreateUniPtr<ImGuiLayer>(
             m_Window->GetSDLWindow(),
             *m_VulkanDevice,
@@ -105,6 +90,12 @@ namespace Teacup
                 m_ImGuiLayer->Render(commandBuffer);
             });
 
+        for (const auto& target : m_SceneTargets)
+        {
+            m_SceneTextureIDs.push_back(
+                m_ImGuiLayer->AddTexture(
+                    target->GetImageView()));
+        }
 
         m_EditorLayer = new EditorLayer(*m_Scene);
         PushLayer(m_EditorLayer);
@@ -141,12 +132,6 @@ namespace Teacup
 
             m_Scene->Update(dt);
 
-            m_ImGuiLayer->BeginFrame();
-            m_LayerStack->OnImGuiRender(dt);
-            m_ImGuiLayer->EndFrame();
-
-            m_Scene->FlushCommands();
-
             if (m_Render->BeginFrame())
             {
                 VkCommandBuffer commandBuffer =
@@ -160,32 +145,54 @@ namespace Teacup
                          renderExtent.width ||
                      m_SceneTargets[0]->GetExtent().height !=
                          renderExtent.height))
-                {
-                    vkDeviceWaitIdle(
-                        m_VulkanDevice->GetVulkanDevice());
-
-                    for (auto& target : m_SceneTargets)
                     {
-                        target->Resize(
-                            renderExtent.width,
-                            renderExtent.height);
-                    }
+                        vkDeviceWaitIdle(
+                            m_VulkanDevice->GetVulkanDevice());
 
-                    for (size_t i = 0;
-                         i < m_FullscreenPasses.size();
-                         ++i)
-                    {
-                        m_FullscreenPasses[i]->OnResize(
-                            renderExtent);
-                        m_FullscreenPasses[i]->SetSource(
-                            *m_SceneTargets[i]);
-                    }
+                        if (m_ImGuiLayer)
+                        {
+                            for (uint64_t texture : m_SceneTextureIDs)
+                                m_ImGuiLayer->RemoveTexture(texture);
+                            m_SceneTextureIDs.clear();
+                        }
 
-                    Renderer2D::OnResize(renderExtent);
+                        for (auto& target : m_SceneTargets)
+                        {
+                            target->Resize(
+                                renderExtent.width,
+                                renderExtent.height);
+                        }
+
+                        if (m_ImGuiLayer)
+                        {
+                            for (const auto& target : m_SceneTargets)
+                            {
+                                m_SceneTextureIDs.push_back(
+                                    m_ImGuiLayer->AddTexture(
+                                        target->GetImageView()));
+                            }
+                        }
+
+                        Renderer2D::OnResize(renderExtent);
                 }
 
                 const uint32_t frameIndex =
                     m_Render->GetFrameIndex();
+
+                if (m_EditorLayer &&
+                    frameIndex < m_SceneTextureIDs.size())
+                {
+                    m_EditorLayer->SetViewportTexture(
+                        m_SceneTextureIDs[frameIndex],
+                        renderExtent.width,
+                        renderExtent.height);
+                }
+
+                m_ImGuiLayer->BeginFrame();
+                m_LayerStack->OnImGuiRender(dt);
+                m_ImGuiLayer->EndFrame();
+
+                m_Scene->FlushCommands();
 
                 VulkanRenderTarget& sceneTarget =
                     *m_SceneTargets[frameIndex];
@@ -205,10 +212,6 @@ namespace Teacup
                 sceneTarget.TransitionToShaderRead(commandBuffer);
 
                 m_Render->BeginSwapChainPass();
-
-                m_FullscreenPasses[frameIndex]->Render(
-                    commandBuffer,
-                    renderExtent);
 
                 m_Render->EndFrame();
             }
@@ -258,7 +261,13 @@ namespace Teacup
                 vkDeviceWaitIdle(device);
         }
 
-        m_FullscreenPasses.clear();
+        if (m_ImGuiLayer)
+        {
+            for (uint64_t texture : m_SceneTextureIDs)
+                m_ImGuiLayer->RemoveTexture(texture);
+        }
+        m_SceneTextureIDs.clear();
+
         Renderer2D::Shutdown();
         m_SceneTargets.clear();
 

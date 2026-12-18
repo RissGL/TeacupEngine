@@ -8,6 +8,8 @@
 #include "imgui_impl_vulkan.h"
 #include "imgui.h"
 
+#include <cstdint>
+
 namespace Teacup
 {
     ImGuiLayer::ImGuiLayer(SDL_Window *window, VulkanDevice &device, VkRenderPass renderPass, uint32_t imageCount)
@@ -49,17 +51,38 @@ namespace Teacup
         ImGui_ImplSDL3_ProcessEvent(&event);
     }
 
-     void ImGuiLayer::OnSwapChainRecreated(uint32_t imageCount)
-     {
+    void ImGuiLayer::OnSwapChainRecreated(uint32_t imageCount)
+      {
         m_ImageCount = imageCount;
         ImGui_ImplVulkan_SetMinImageCount(imageCount);
-     }
+    }
+
+    ImTextureID ImGuiLayer::AddTexture(VkImageView imageView)
+    {
+        const VkDescriptorSet descriptorSet =
+            ImGui_ImplVulkan_AddTexture(
+                imageView,
+                VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+
+        return static_cast<ImTextureID>(
+            reinterpret_cast<uintptr_t>(descriptorSet));
+    }
+
+    void ImGuiLayer::RemoveTexture(ImTextureID texture)
+    {
+        ImGui_ImplVulkan_RemoveTexture(
+            reinterpret_cast<VkDescriptorSet>(
+                static_cast<uintptr_t>(texture)));
+    }
 
     void ImGuiLayer::Init()
     {
 
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
+
+        ImGuiIO& io = ImGui::GetIO();
+        io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 
         ImGui_ImplSDL3_InitForVulkan(m_Window);
 

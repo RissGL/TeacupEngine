@@ -26,9 +26,23 @@ namespace Teacup
         void OnUpdate(float deltaTime) override;
         void OnImGuiRender(float dt) override;
 
-        private:
+        void SetViewportTexture(
+            uint64_t texture,
+            uint32_t width,
+            uint32_t height);
+
+    private:
+        void DrawDockSpace();
+        void DrawGameViewport();
+        void DrawHierarchy();
+        void DrawInspector();
+        //void DrawCamera();
+
         Scene2D& m_Scene;
         Entity m_Selected{};
+        uint64_t m_ViewportTexture = 0;
+        float m_ViewportWidth = 0.0f;
+        float m_ViewportHeight = 0.0f;
     };
 } // Teacup
 

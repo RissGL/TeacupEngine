@@ -8,6 +8,7 @@
 #include <vulkan/vulkan.h>
 
 #include "Platform/Vulkan/VulkanRenderPass.h"
+#include "imgui.h"
 
 struct SDL_Window;
 union SDL_Event;
@@ -33,6 +34,9 @@ namespace Teacup
 
         void ProcessEvent(const SDL_Event &event);
         void OnSwapChainRecreated(uint32_t imageCount);
+
+        ImTextureID AddTexture(VkImageView imageView);
+        void RemoveTexture(ImTextureID texture);
     private:
         void CreateDescriptorPool();
         void Init();
