@@ -112,7 +112,10 @@ add_library(TeacupEngine SHARED ${ENGINE_SOURCES}
         TeacupEngine/src/Core/ECS/Scene2D.h
         TeacupEngine/src/Core/Renderer/SceneRenderer2D.cpp
         TeacupEngine/src/Core/Renderer/SceneRenderer2D.h
-        TeacupEngine/src/Core/ECS/ECS/SparseSet.h)
+        TeacupEngine/src/Core/ECS/ECS/SparseSet.h
+        TeacupEngine/src/Core/ECS/ECS/ECSWorld.h
+        TeacupEngine/src/Core/ECS/ECS/ECSCommands.h
+)
 
 target_include_directories(TeacupEngine
     PUBLIC
