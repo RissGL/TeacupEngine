@@ -115,7 +115,8 @@ add_library(TeacupEngine SHARED ${ENGINE_SOURCES}
         TeacupEngine/src/Core/ECS/ECS/SparseSet.h
         TeacupEngine/src/Core/ECS/ECS/ECSWorld.h
         TeacupEngine/src/Core/ECS/ECS/ECSCommands.h
-)
+        TeacupEngine/src/Core/ECS/ECS/ECSResources.h
+        TeacupEngine/src/Core/ECS/ECS/ECSQueryer.h)
 
 target_include_directories(TeacupEngine
     PUBLIC

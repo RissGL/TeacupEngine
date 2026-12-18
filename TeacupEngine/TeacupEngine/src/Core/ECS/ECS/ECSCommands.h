@@ -6,42 +6,84 @@
 #define TEACUPENGINE_ECSCOMMANDS_H
 #include "ECSWorld.h"
 
+#include <tuple>
+#include <utility>
+
 namespace Teacup
 {
     class ECSCommands final
     {
     public:
-        ECSCommands(ECSWorld& world):world(world){}
-
-        template<typename... CommandType>
-        ECSCommands& Spawn(CommandType&&... commands)
+        explicit ECSCommands(ECSWorld& world)
+            : world(world)
         {
-            Entity entity = EntityGenerator::Gen();
-            world.entities.try_emplace(entity);
-
-            if constexpr (sizeof...(commands) != 0)
-                DoSpawn(entity, std::forward<CommandType>(commands)...);
-
-            return *this;
         }
 
-        ECSCommands& Destroy(Entity entity)
+        // 生成 Entity，但真正的组件创建延迟到 Flush()。
+        template<typename... Components>
+        Entity Spawn(Components&&... components)
         {
-            if (auto it= world.entities.find(entity);it!=world.entities.end())
-            {
-                for (auto[id,component]:it->second)
+            Entity entity = EntityGenerator::Gen();
+
+            auto componentTuple = std::make_tuple(
+                std::forward<Components>(components)...);
+
+            ECSWorld* worldPtr = &world;
+
+            pendingCommands.emplace_back(
+                [worldPtr,
+                 entity,
+                 componentTuple = std::move(componentTuple)]() mutable
                 {
-                    auto& componentInfo=world.componentMap[id];
-                    componentInfo.pool.Destroy(component);
-                    componentInfo.sparseSet.Remove(entity);
-                }
-                world.entities.erase(it);
-            }
-            return *this;
+                    worldPtr->EnsureEntityImmediate(entity);
+
+                    if constexpr (sizeof...(Components) != 0)
+                    {
+                        std::apply(
+                            [worldPtr, entity](auto&&... comps)
+                            {
+                                (worldPtr->AddComponentImmediate(
+                                    entity,
+                                    std::forward<decltype(comps)>(comps)),
+                                 ...);
+                            },
+                            std::move(componentTuple));
+                    }
+                });
+
+            return entity;
+        }
+
+        // 真正的销毁延迟到 Flush()。
+        void Destroy(Entity entity)
+        {
+            ECSWorld* worldPtr = &world;
+
+            pendingCommands.emplace_back(
+                [worldPtr, entity]()
+                {
+                    worldPtr->DestroyImmediate(entity);
+                });
+        }
+
+        // 应用所有延迟命令。
+        void Flush()
+        {
+            auto commands = std::move(pendingCommands);
+            pendingCommands.clear();
+
+            for (auto& command : commands)
+                command();
+        }
+
+        // 丢弃尚未应用的命令。
+        void Clear()
+        {
+            pendingCommands.clear();
         }
 
         template<typename T>
-        ECSCommands& SetResource(T&& value)
+        ECSCommands& SetResource(T&& resource)
         {
             using ResourceT = std::decay_t<T>;
             auto index = IndexGetter<Resource>::Get<ResourceT>();
@@ -52,7 +94,8 @@ namespace Teacup
                 return *this;
             }
 
-            auto* resource = new ResourceT(std::forward<T>(value));
+            auto* resourcePtr =
+                new ResourceT(std::forward<T>(resource));
 
             auto [it, inserted] = world.resources.emplace(
                 index,
@@ -65,11 +108,11 @@ namespace Teacup
 
             if (!inserted)
             {
-                delete resource;
+                delete resourcePtr;
                 return *this;
             }
 
-            it->second.resource = resource;
+            it->second.resource = resourcePtr;
             return *this;
         }
 
@@ -96,48 +139,8 @@ namespace Teacup
         }
 
     private:
-        ECSWorld &world;
-        template<typename T,typename... Remains>
-        void DoSpawn(Entity entity,T&& component,Remains&& ...remains)
-        {
-            using ComponentT = std::decay_t<T>;
-
-            auto index = IndexGetter<Component>::Get<ComponentT>();
-            auto& componentInfo = world.componentMap[index];
-
-            if (componentInfo.pool.create == nullptr)
-            {
-                componentInfo.pool.create =
-                    []() -> void* { return new ComponentT(); };
-
-                componentInfo.pool.destroy =
-                    [](void* elem) { delete static_cast<ComponentT*>(elem); };
-            }
-
-            auto entityIt = world.entities.try_emplace(entity).first;
-            auto existing = entityIt->second.find(index);
-
-            if (existing != entityIt->second.end())
-            {
-                *static_cast<ComponentT*>(existing->second) =
-                    std::forward<T>(component);
-            }
-            else
-            {
-                void* elem = componentInfo.pool.Create();
-                *static_cast<ComponentT*>(elem) =
-                    std::forward<T>(component);
-                componentInfo.sparseSet.Add(entity);
-                entityIt->second[index] = elem;
-            }
-
-            if constexpr (sizeof...(remains) != 0)
-            {
-                DoSpawn<Remains...>(
-                    entity,
-                    std::forward<Remains>(remains)...);
-            }
-        }
+        ECSWorld& world;
+        std::vector<std::function<void()>> pendingCommands;
     };
 }
 
