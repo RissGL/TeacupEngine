@@ -104,6 +104,7 @@ namespace Teacup
 
         m_CommandBuffer = VK_NULL_HANDLE;
         m_FrameActive = false;
+        m_SwapChainPassActive = false;
     }
 
     bool VulkanRender::BeginFrame()
@@ -156,6 +157,16 @@ namespace Teacup
                 "VulkanRender::BeginFrame: begin command buffer failed");
         }
 
+        m_FrameActive = true;
+        m_SwapChainPassActive = false;
+        return true;
+    }
+
+    void VulkanRender::BeginSwapChainPass()
+    {
+        if (!m_FrameActive || m_SwapChainPassActive)
+            return;
+
         VkRenderPassBeginInfo renderPassInfo{};
         renderPassInfo.sType =
             VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
@@ -180,8 +191,16 @@ namespace Teacup
             &renderPassInfo,
             VK_SUBPASS_CONTENTS_INLINE);
 
-        m_FrameActive = true;
-        return true;
+        m_SwapChainPassActive = true;
+    }
+
+    void VulkanRender::EndSwapChainPass()
+    {
+        if (!m_SwapChainPassActive)
+            return;
+
+        vkCmdEndRenderPass(m_CommandBuffer);
+        m_SwapChainPassActive = false;
     }
 
     void VulkanRender::EndFrame()
@@ -189,10 +208,10 @@ namespace Teacup
         if (!m_FrameActive)
             return;
 
-        if (m_OverlayCallback)
+        if (m_OverlayCallback && m_SwapChainPassActive)
             m_OverlayCallback(m_CommandBuffer);
 
-        vkCmdEndRenderPass(m_CommandBuffer);
+        EndSwapChainPass();
         vkEndCommandBuffer(m_CommandBuffer);
 
         const VkResult present =
@@ -202,6 +221,7 @@ namespace Teacup
                 *m_SwapChain);
 
         m_FrameActive = false;
+        m_SwapChainPassActive = false;
         m_CommandBuffer = VK_NULL_HANDLE;
 
         if (present == VK_ERROR_OUT_OF_DATE_KHR ||

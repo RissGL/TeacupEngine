@@ -11,6 +11,9 @@
 #include "Platform/Vulkan/Base/VulkanContext.h"
 #include "Platform/Vulkan/Base/VulkanDevice.h"
 #include "Platform/Vulkan/VulkanRender.h"
+#include "Platform/Vulkan/VulkanRenderTarget.h"
+#include "Platform/Vulkan/VulkanFullscreenPass.h"
+#include "Platform/Vulkan/VulkanFrameContext.h"
 #include "UI/Imgui/ImGuiLayer.h"
 #include "Core/Camera/OrthographicCamera.h"
 #include "Core/Renderer/Renderer2D.h"
@@ -56,12 +59,39 @@ namespace Teacup
 
         OrthographicCamera camera(-8.0f, 8.0f, -4.5f, 4.5f);
 
+        const VkExtent2D renderExtent = m_Render->GetExtent();
+
+        for (uint32_t i = 0;
+             i < VulkanFrameContext::MAX_FRAMES_IN_FLIGHT;
+             ++i)
+        {
+            m_SceneTargets.push_back(
+                CreateUniPtr<VulkanRenderTarget>(
+                    *m_VulkanDevice,
+                    renderExtent.width,
+                    renderExtent.height));
+        }
+
         Renderer2DConfig config{};
         config.Device = m_VulkanDevice.get();
-        config.RenderPass = m_Render->GetRenderPass();
-        config.Extent = m_Render->GetExtent();
+        config.RenderPass = m_SceneTargets[0]->GetRenderPass();
+        config.Extent = m_SceneTargets[0]->GetExtent();
 
         Renderer2D::Init(config);
+
+        for (uint32_t i = 0;
+             i < VulkanFrameContext::MAX_FRAMES_IN_FLIGHT;
+             ++i)
+        {
+            m_FullscreenPasses.push_back(
+                CreateUniPtr<VulkanFullscreenPass>(
+                    *m_VulkanDevice,
+                    m_Render->GetRenderPass(),
+                    renderExtent));
+
+            m_FullscreenPasses.back()->SetSource(
+                *m_SceneTargets[i]);
+        }
 
         m_ImGuiLayer=CreateUniPtr<ImGuiLayer>(
             m_Window->GetSDLWindow(),
@@ -122,9 +152,63 @@ namespace Teacup
                 VkCommandBuffer commandBuffer =
                         m_Render->GetCommandBuffer();
 
+                const VkExtent2D renderExtent =
+                    m_Render->GetExtent();
+
+                if (!m_SceneTargets.empty() &&
+                    (m_SceneTargets[0]->GetExtent().width !=
+                         renderExtent.width ||
+                     m_SceneTargets[0]->GetExtent().height !=
+                         renderExtent.height))
+                {
+                    vkDeviceWaitIdle(
+                        m_VulkanDevice->GetVulkanDevice());
+
+                    for (auto& target : m_SceneTargets)
+                    {
+                        target->Resize(
+                            renderExtent.width,
+                            renderExtent.height);
+                    }
+
+                    for (size_t i = 0;
+                         i < m_FullscreenPasses.size();
+                         ++i)
+                    {
+                        m_FullscreenPasses[i]->OnResize(
+                            renderExtent);
+                        m_FullscreenPasses[i]->SetSource(
+                            *m_SceneTargets[i]);
+                    }
+
+                    Renderer2D::OnResize(renderExtent);
+                }
+
+                const uint32_t frameIndex =
+                    m_Render->GetFrameIndex();
+
+                VulkanRenderTarget& sceneTarget =
+                    *m_SceneTargets[frameIndex];
+
+                VkClearValue sceneClear{};
+                sceneClear.color = {0.1f, 0.1f, 0.2f, 1.0f};
+
+                sceneTarget.BeginPass(
+                    commandBuffer,
+                    sceneClear);
+
                 SceneRenderer2D::Render(
                     *m_Scene,
                     commandBuffer);
+
+                sceneTarget.EndPass(commandBuffer);
+                sceneTarget.TransitionToShaderRead(commandBuffer);
+
+                m_Render->BeginSwapChainPass();
+
+                m_FullscreenPasses[frameIndex]->Render(
+                    commandBuffer,
+                    renderExtent);
 
                 m_Render->EndFrame();
             }
@@ -174,7 +258,9 @@ namespace Teacup
                 vkDeviceWaitIdle(device);
         }
 
+        m_FullscreenPasses.clear();
         Renderer2D::Shutdown();
+        m_SceneTargets.clear();
 
         m_LayerStack.reset();
         m_Scene.reset();
@@ -212,9 +298,6 @@ namespace Teacup
                 m_Render->OnWindowResized(
                     static_cast<uint32_t>(m_Window->GetWidth()),
                     static_cast<uint32_t>(m_Window->GetHeight()));
-                Renderer2D::OnResize(
-                    { static_cast<uint32_t>(m_Window->GetWidth()),
-                        static_cast<uint32_t>(m_Window->GetHeight()) });
                 break;
         }
     }

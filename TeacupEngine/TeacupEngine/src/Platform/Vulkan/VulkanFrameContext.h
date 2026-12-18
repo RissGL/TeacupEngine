@@ -13,9 +13,9 @@ namespace Teacup
 {
     class VulkanFrameContext
     {
-        static constexpr int MAX_FRAMES_IN_FLIGHT = 2;
+    public:
+        static constexpr uint32_t MAX_FRAMES_IN_FLIGHT = 2;
 
-        public:
         VulkanFrameContext(VulkanDevice& device,uint32_t imageCount);
         ~VulkanFrameContext();
 
@@ -25,6 +25,10 @@ namespace Teacup
         void CreateCommandBuffers();
 
         VkCommandBuffer GetCommandBuffer(){return m_CommandBuffers[m_CurrentFrame];};
+        uint32_t GetCurrentFrameIndex() const
+        {
+            return static_cast<uint32_t>(m_CurrentFrame);
+        }
 
 
 
