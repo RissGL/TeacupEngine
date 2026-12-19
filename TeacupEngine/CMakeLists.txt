@@ -117,7 +117,9 @@ add_library(TeacupEngine SHARED ${ENGINE_SOURCES}
         TeacupEngine/src/Core/ECS/ECS/ECSResources.h
         TeacupEngine/src/Core/ECS/ECS/ECSQueryer.h
         TeacupEngine/src/Platform/Vulkan/VulkanGBuffer.cpp
-        TeacupEngine/src/Platform/Vulkan/VulkanGBuffer.h)
+        TeacupEngine/src/Platform/Vulkan/VulkanGBuffer.h
+        TeacupEngine/src/Core/Renderer/RenderPipeline2D.cpp
+        TeacupEngine/src/Core/Renderer/RenderPipeline2D.h)
 
 target_include_directories(TeacupEngine
     PUBLIC
@@ -197,9 +199,12 @@ foreach(SHADER ${SHADER_SOURCES})
         COMMAND "${Vulkan_GLSLC_EXECUTABLE}"
                 --target-env=vulkan1.3
                 -g
+                -I "${SHADER_DIR}"
                 "${SHADER}"
                 -o "${SHADER_SPV}"
-        DEPENDS "${SHADER}"
+        DEPENDS
+            "${SHADER}"
+            "${SHADER_DIR}/sdf_common.glsl"
         COMMENT "Compiling ${SHADER_NAME} -> ${SHADER_NAME}.spv"
         VERBATIM
     )

@@ -5,22 +5,18 @@
 #include "Core/Input/Input.h"
 #include "Time/TeaTime.h"
 #include <stdexcept>
-#include <array>
 #define SDL_MAIN_HANDLED
 #include <SDL3/SDL_main.h>
 #include "Layer/TestLayer.h"
 #include "Platform/Vulkan/Base/VulkanContext.h"
 #include "Platform/Vulkan/Base/VulkanDevice.h"
 #include "Platform/Vulkan/VulkanRender.h"
-#include "Platform/Vulkan/VulkanRenderTarget.h"
-#include "Platform/Vulkan/VulkanGBuffer.h"
 #include "Platform/Vulkan/VulkanFrameContext.h"
 #include "UI/Imgui/ImGuiLayer.h"
 #include "Core/Renderer/Renderer2D.h"
-#include "Renderer/SceneRenderer2D.h"
 #include "ECS/ECSPch.h"
 #include "ECS/Scene2D.h"
-#include "Platform/Vulkan/VulkanFullscreenPass.h"
+#include "Renderer/RenderPipeline2D.h"
 
 
 namespace Teacup
@@ -58,25 +54,13 @@ namespace Teacup
         m_Render = CreateUniPtr<VulkanRender>(*m_VulkanDevice, extent);
         m_Render->Init();
 
-        const VkExtent2D renderExtent = m_Render->GetExtent();
+        RenderPipeline2DConfig pipelineConfig{};
+        pipelineConfig.Device = m_VulkanDevice.get();
+        pipelineConfig.SwapChainRenderPass = m_Render->GetRenderPass();
+        pipelineConfig.Extent = m_Render->GetExtent();
 
-        for (uint32_t i = 0;
-             i < VulkanFrameContext::MAX_FRAMES_IN_FLIGHT;
-             ++i)
-        {
-            m_GBufferTargets.push_back(
-                CreateUniPtr<VulkanGBuffer>(
-                    *m_VulkanDevice,
-                    renderExtent.width,
-                    renderExtent.height));
-        }
-
-        Renderer2DConfig config{};
-        config.Device = m_VulkanDevice.get();
-        config.RenderPass = m_GBufferTargets[0]->GetRenderPass();
-        config.Extent = m_GBufferTargets[0]->GetExtent();
-
-        Renderer2D::Init(config);
+        m_RenderPipeline = CreateUniPtr<RenderPipeline2D>();
+        m_RenderPipeline->Init(pipelineConfig);
 
         m_ImGuiLayer=CreateUniPtr<ImGuiLayer>(
             m_Window->GetSDLWindow(),
@@ -90,16 +74,14 @@ namespace Teacup
                 m_ImGuiLayer->Render(commandBuffer);
             });
 
-        for (const auto& target : m_GBufferTargets)
+        for (uint32_t i = 0;
+             i < VulkanFrameContext::MAX_FRAMES_IN_FLIGHT;
+             ++i)
         {
             m_SceneTextureIDs.push_back(
                 m_ImGuiLayer->AddTexture(
-                    target->GetAlbedoView()));
+                    m_RenderPipeline->GetSceneImageView(i)));
         }
-        m_FullscreenPass = CreateUniPtr<VulkanFullscreenPass>(
-            *m_VulkanDevice,
-            m_Render->GetRenderPass(),
-            m_Render->GetExtent());
 
         m_EditorLayer = new EditorLayer(*m_Scene);
         PushLayer(m_EditorLayer);
@@ -144,10 +126,10 @@ namespace Teacup
                 const VkExtent2D renderExtent =
                     m_Render->GetExtent();
 
-                if (!m_GBufferTargets.empty() &&
-                    (m_GBufferTargets[0]->GetExtent().width !=
+                if (m_RenderPipeline &&
+                    (m_RenderPipeline->GetExtent().width !=
                          renderExtent.width ||
-                     m_GBufferTargets[0]->GetExtent().height !=
+                     m_RenderPipeline->GetExtent().height !=
                          renderExtent.height))
                     {
                         vkDeviceWaitIdle(
@@ -160,28 +142,21 @@ namespace Teacup
                             m_SceneTextureIDs.clear();
                         }
 
-                        for (auto& target : m_GBufferTargets)
-                        {
-                            target->Resize(
-                                renderExtent.width,
-                                renderExtent.height);
-                        }
-
-                        m_FullscreenPass->OnResize(renderExtent);
-                        m_FullscreenPass->OnRenderPassRecreated(
+                        m_RenderPipeline->OnResize(renderExtent);
+                        m_RenderPipeline->OnSwapChainRenderPassRecreated(
                             m_Render->GetRenderPass());
 
                         if (m_ImGuiLayer)
                         {
-                            for (const auto& target : m_GBufferTargets)
+                            for (uint32_t i = 0;
+                                 i < VulkanFrameContext::MAX_FRAMES_IN_FLIGHT;
+                                 ++i)
                             {
                                 m_SceneTextureIDs.push_back(
                                     m_ImGuiLayer->AddTexture(
-                                        target->GetAlbedoView()));
+                                        m_RenderPipeline->GetSceneImageView(i)));
                             }
                         }
-
-                        Renderer2D::OnResize(renderExtent);
                 }
 
                 const uint32_t frameIndex =
@@ -202,34 +177,14 @@ namespace Teacup
 
                 m_Scene->UpdateCamera();
 
-                VulkanGBuffer& gbuffer =
-                    *m_GBufferTargets[frameIndex];
-
-                std::array<
-                    VkClearValue,
-                    VulkanGBuffer::AttachmentCount> clearValues{};
-                clearValues[0].color = {0.0f, 0.0f, 0.0f, 1.0f};
-                clearValues[1].color = {0.5f, 0.5f, 0.5f, 1.0f};
-                clearValues[2].color = {0.0f, 0.0f, 0.0f, 1.0f};
-
-                gbuffer.BeginPass(
-                    commandBuffer,
-                    clearValues);
-
-                SceneRenderer2D::Render(
+                m_RenderPipeline->RenderOffscreen(
                     *m_Scene,
-                    commandBuffer);
-
-                gbuffer.EndPass(commandBuffer);
-                gbuffer.TransitionToShaderRead(commandBuffer);
+                    commandBuffer,
+                    frameIndex);
 
                 m_Render->BeginSwapChainPass();
 
-                m_FullscreenPass->SetSource(
-                    gbuffer.GetAlbedoView(),
-                    gbuffer.GetSampler(),
-                    frameIndex);
-                m_FullscreenPass->Render(
+                m_RenderPipeline->CompositeToSwapChain(
                     commandBuffer,
                     m_Render->GetExtent(),
                     frameIndex);
@@ -289,9 +244,11 @@ namespace Teacup
         }
         m_SceneTextureIDs.clear();
 
-        Renderer2D::Shutdown();
-        m_FullscreenPass.reset();
-        m_GBufferTargets.clear();
+        if (m_RenderPipeline)
+        {
+            m_RenderPipeline->Shutdown();
+            m_RenderPipeline.reset();
+        }
 
         m_LayerStack.reset();
         m_Scene.reset();

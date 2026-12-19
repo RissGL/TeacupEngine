@@ -15,8 +15,7 @@ namespace Teacup
     class VulkanDevice;
     class VulkanContext;
     class ImGuiLayer;
-    class VulkanGBuffer;
-    class VulkanFullscreenPass;
+    class RenderPipeline2D;
 
     class TC_API Application
     {
@@ -52,8 +51,8 @@ namespace Teacup
 
         UniPtr<ImGuiLayer> m_ImGuiLayer;
         UniPtr<Scene2D> m_Scene;
-        UniPtr<VulkanFullscreenPass> m_FullscreenPass;
-        std::vector<UniPtr<VulkanGBuffer>> m_GBufferTargets;
+        UniPtr<RenderPipeline2D> m_RenderPipeline;
+
         std::vector<uint64_t> m_SceneTextureIDs;
         EditorLayer* m_EditorLayer;
         bool m_Running;

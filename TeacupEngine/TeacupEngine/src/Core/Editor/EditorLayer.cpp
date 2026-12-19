@@ -348,7 +348,9 @@ namespace Teacup
                     {
                         if (entity != m_Selected)
                             return;
-                        ImGui::Checkbox("BlocksLight", &occluder_component.BlocksLight);
+                        ImGui::Checkbox(
+                            "BlocksLight",
+                            &occluder_component.Enabled);
                     });
             }
         }

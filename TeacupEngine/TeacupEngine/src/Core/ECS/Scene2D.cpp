@@ -39,6 +39,20 @@ namespace Teacup
             m_MainCamera,
             CameraComponent{-8.0f, 8.0f, -4.5f, 4.5f});
 
+        Entity light = m_World.Create();
+
+        m_World.EmplaceComponent<TransformComponent>(
+            light,
+            TransformComponent{{0.0f, 1.0f}, 0.0f, {1.0f, 1.0f}});
+
+        m_World.EmplaceComponent<LightComponent>(
+            light,
+            LightComponent{
+                {1.0f, 0.9f, 0.7f},
+                2.0f,
+                8.0f,
+                true});
+
         Teacup::UpdateCamera(m_World);
     }
 
