@@ -5,6 +5,7 @@
 #include "Core/Input/Input.h"
 #include "Time/TeaTime.h"
 #include <stdexcept>
+#include <array>
 #define SDL_MAIN_HANDLED
 #include <SDL3/SDL_main.h>
 #include "Layer/TestLayer.h"
@@ -12,6 +13,7 @@
 #include "Platform/Vulkan/Base/VulkanDevice.h"
 #include "Platform/Vulkan/VulkanRender.h"
 #include "Platform/Vulkan/VulkanRenderTarget.h"
+#include "Platform/Vulkan/VulkanGBuffer.h"
 #include "Platform/Vulkan/VulkanFrameContext.h"
 #include "UI/Imgui/ImGuiLayer.h"
 #include "Core/Renderer/Renderer2D.h"
@@ -62,8 +64,8 @@ namespace Teacup
              i < VulkanFrameContext::MAX_FRAMES_IN_FLIGHT;
              ++i)
         {
-            m_SceneTargets.push_back(
-                CreateUniPtr<VulkanRenderTarget>(
+            m_GBufferTargets.push_back(
+                CreateUniPtr<VulkanGBuffer>(
                     *m_VulkanDevice,
                     renderExtent.width,
                     renderExtent.height));
@@ -71,8 +73,8 @@ namespace Teacup
 
         Renderer2DConfig config{};
         config.Device = m_VulkanDevice.get();
-        config.RenderPass = m_SceneTargets[0]->GetRenderPass();
-        config.Extent = m_SceneTargets[0]->GetExtent();
+        config.RenderPass = m_GBufferTargets[0]->GetRenderPass();
+        config.Extent = m_GBufferTargets[0]->GetExtent();
 
         Renderer2D::Init(config);
 
@@ -88,11 +90,11 @@ namespace Teacup
                 m_ImGuiLayer->Render(commandBuffer);
             });
 
-        for (const auto& target : m_SceneTargets)
+        for (const auto& target : m_GBufferTargets)
         {
             m_SceneTextureIDs.push_back(
                 m_ImGuiLayer->AddTexture(
-                    target->GetImageView()));
+                    target->GetAlbedoView()));
         }
         m_FullscreenPass = CreateUniPtr<VulkanFullscreenPass>(
             *m_VulkanDevice,
@@ -142,10 +144,10 @@ namespace Teacup
                 const VkExtent2D renderExtent =
                     m_Render->GetExtent();
 
-                if (!m_SceneTargets.empty() &&
-                    (m_SceneTargets[0]->GetExtent().width !=
+                if (!m_GBufferTargets.empty() &&
+                    (m_GBufferTargets[0]->GetExtent().width !=
                          renderExtent.width ||
-                     m_SceneTargets[0]->GetExtent().height !=
+                     m_GBufferTargets[0]->GetExtent().height !=
                          renderExtent.height))
                     {
                         vkDeviceWaitIdle(
@@ -158,7 +160,7 @@ namespace Teacup
                             m_SceneTextureIDs.clear();
                         }
 
-                        for (auto& target : m_SceneTargets)
+                        for (auto& target : m_GBufferTargets)
                         {
                             target->Resize(
                                 renderExtent.width,
@@ -171,11 +173,11 @@ namespace Teacup
 
                         if (m_ImGuiLayer)
                         {
-                            for (const auto& target : m_SceneTargets)
+                            for (const auto& target : m_GBufferTargets)
                             {
                                 m_SceneTextureIDs.push_back(
                                     m_ImGuiLayer->AddTexture(
-                                        target->GetImageView()));
+                                        target->GetAlbedoView()));
                             }
                         }
 
@@ -200,27 +202,32 @@ namespace Teacup
 
                 m_Scene->UpdateCamera();
 
-                VulkanRenderTarget& sceneTarget =
-                    *m_SceneTargets[frameIndex];
+                VulkanGBuffer& gbuffer =
+                    *m_GBufferTargets[frameIndex];
 
-                VkClearValue sceneClear{};
-                sceneClear.color = {0.1f, 0.1f, 0.2f, 1.0f};
+                std::array<
+                    VkClearValue,
+                    VulkanGBuffer::AttachmentCount> clearValues{};
+                clearValues[0].color = {0.0f, 0.0f, 0.0f, 1.0f};
+                clearValues[1].color = {0.5f, 0.5f, 0.5f, 1.0f};
+                clearValues[2].color = {0.0f, 0.0f, 0.0f, 1.0f};
 
-                sceneTarget.BeginPass(
+                gbuffer.BeginPass(
                     commandBuffer,
-                    sceneClear);
+                    clearValues);
 
                 SceneRenderer2D::Render(
                     *m_Scene,
                     commandBuffer);
 
-                sceneTarget.EndPass(commandBuffer);
-                sceneTarget.TransitionToShaderRead(commandBuffer);
+                gbuffer.EndPass(commandBuffer);
+                gbuffer.TransitionToShaderRead(commandBuffer);
 
                 m_Render->BeginSwapChainPass();
 
                 m_FullscreenPass->SetSource(
-                    sceneTarget,
+                    gbuffer.GetAlbedoView(),
+                    gbuffer.GetSampler(),
                     frameIndex);
                 m_FullscreenPass->Render(
                     commandBuffer,
@@ -284,8 +291,7 @@ namespace Teacup
 
         Renderer2D::Shutdown();
         m_FullscreenPass.reset();
-        m_SceneTargets.clear();
-        m_SceneTargets.clear();
+        m_GBufferTargets.clear();
 
         m_LayerStack.reset();
         m_Scene.reset();

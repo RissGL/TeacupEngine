@@ -429,27 +429,26 @@ namespace Teacup
                 VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
             multisample.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
 
-            VkPipelineColorBlendAttachmentState colorAttachment{};
-            colorAttachment.blendEnable = VK_TRUE;
-            colorAttachment.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
-            colorAttachment.dstColorBlendFactor =
-                VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-            colorAttachment.colorBlendOp = VK_BLEND_OP_ADD;
-            colorAttachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-            colorAttachment.dstAlphaBlendFactor =
-                VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-            colorAttachment.alphaBlendOp = VK_BLEND_OP_ADD;
-            colorAttachment.colorWriteMask =
-                VK_COLOR_COMPONENT_R_BIT |
-                VK_COLOR_COMPONENT_G_BIT |
-                VK_COLOR_COMPONENT_B_BIT |
-                VK_COLOR_COMPONENT_A_BIT;
+            std::array<
+                VkPipelineColorBlendAttachmentState,
+                3> colorAttachments{};
+
+            for (auto& attachment : colorAttachments)
+            {
+                attachment.blendEnable = VK_FALSE;
+                attachment.colorWriteMask =
+                    VK_COLOR_COMPONENT_R_BIT |
+                    VK_COLOR_COMPONENT_G_BIT |
+                    VK_COLOR_COMPONENT_B_BIT |
+                    VK_COLOR_COMPONENT_A_BIT;
+            }
 
             VkPipelineColorBlendStateCreateInfo colorBlend{};
             colorBlend.sType =
                 VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
-            colorBlend.attachmentCount = 1;
-            colorBlend.pAttachments = &colorAttachment;
+            colorBlend.attachmentCount = static_cast<uint32_t>(
+                colorAttachments.size());
+            colorBlend.pAttachments = colorAttachments.data();
 
             VkPipelineDepthStencilStateCreateInfo depthStencil{};
             depthStencil.sType =

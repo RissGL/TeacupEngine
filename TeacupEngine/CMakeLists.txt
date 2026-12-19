@@ -116,8 +116,8 @@ add_library(TeacupEngine SHARED ${ENGINE_SOURCES}
         TeacupEngine/src/Core/ECS/ECS/ECSCommands.h
         TeacupEngine/src/Core/ECS/ECS/ECSResources.h
         TeacupEngine/src/Core/ECS/ECS/ECSQueryer.h
-        TeacupEngine/src/Platform/Vulkan/Buffer/VulkanGBuffer.cpp
-        TeacupEngine/src/Platform/Vulkan/Buffer/VulkanGBuffer.h)
+        TeacupEngine/src/Platform/Vulkan/VulkanGBuffer.cpp
+        TeacupEngine/src/Platform/Vulkan/VulkanGBuffer.h)
 
 target_include_directories(TeacupEngine
     PUBLIC

@@ -337,6 +337,23 @@ namespace Teacup
         }
 
 
+        if (queryer.Has<OccluderComponent>(m_Selected))
+        {
+            if (ImGui::CollapsingHeader(
+                    "OccluderComponent",
+                    ImGuiTreeNodeFlags_DefaultOpen))
+            {
+                queryer.Query<OccluderComponent>().Each(
+                    [this](Entity entity, OccluderComponent& occluder_component)
+                    {
+                        if (entity != m_Selected)
+                            return;
+                        ImGui::Checkbox("BlocksLight", &occluder_component.BlocksLight);
+                    });
+            }
+        }
+
+
         ImGui::Separator();
 
         if (ImGui::Button("Delete Entity"))
