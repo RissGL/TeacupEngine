@@ -331,7 +331,7 @@ namespace Teacup
     {
         ImGui::Begin("Camera");
 
-        OrthographicCamera& camera = m_Scene.GetCamera();
+        OrthographicCamera& camera = m_Scene.GetMainCamera();
 
         glm::vec3 position = camera.GetPosition();
         if (ImGui::DragFloat3(

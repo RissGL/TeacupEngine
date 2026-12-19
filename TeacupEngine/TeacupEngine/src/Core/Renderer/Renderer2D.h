@@ -36,7 +36,7 @@ namespace Teacup
         static VulkanTexture2D* LoadTexture(
             const std::string& filePath);
 
-        static void BeginScene(const OrthographicCamera& camera);
+        static void BeginScene(const glm::mat4& camera);
         static void EndScene();
 
         static void DrawQuad(

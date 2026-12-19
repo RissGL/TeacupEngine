@@ -641,12 +641,12 @@ namespace Teacup
         s_Data.Batches.push_back(batch);
     }
 
-    void Renderer2D::BeginScene(const OrthographicCamera& camera)
+    void Renderer2D::BeginScene(const glm::mat4& cameraProjection)
     {
         if (!s_Data.Initialized)
             return;
 
-        s_Data.ViewProjection = camera.GetViewProjectionMatrix();
+        s_Data.ViewProjection =cameraProjection;
         s_Data.Vertices.clear();
         s_Data.Batches.clear();
         s_Data.QuadCount = 0;

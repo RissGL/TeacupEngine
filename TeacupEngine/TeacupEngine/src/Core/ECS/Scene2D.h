@@ -15,8 +15,12 @@ namespace Teacup
         Scene2D();
         ~Scene2D();
 
-        OrthographicCamera& GetCamera() { return m_Camera; }
-        const OrthographicCamera& GetCamera() const { return m_Camera; }
+        CameraComponent& GetMainCamera()
+        {
+            ECSQueryer query(m_World);
+            auto camera = query.Get<CameraComponent>(m_MainCamera);
+            return camera;
+        }
 
         ECSWorld& GetWorld() { return m_World; }
         ECSCommands& GetCommands() { return m_Commands; }
@@ -25,7 +29,7 @@ namespace Teacup
         void FlushCommands();
 
     private:
-        OrthographicCamera m_Camera;
+        Entity m_MainCamera;
         ECSWorld m_World;
         ECSCommands m_Commands;
     };

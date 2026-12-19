@@ -40,6 +40,7 @@ namespace Teacup
 
         __debugbreak();
     }
+
 }
 
 #ifdef TC_DEBUG
@@ -47,6 +48,14 @@ namespace Teacup
     do{ if ((condition)) { Teacup::ReportAssertionFailure(#condition,__FILE__,__LINE__) ;} }while(0)
 #define TC_ASSERT_MSG(condition,msg)\
     do{ if ((condition)) { Teacup::ReportAssertionFailureMSG(#condition,__FILE__,__LINE__,msg) ;} }while(0);
+#define TC_ASSERT_MSG_ARG(condition, msg, ...) \
+    do { \
+        if (condition) { \
+            Teacup::ReportAssertionFailureMSG( \
+                #condition, __FILE__, __LINE__, \
+                fmt::format(msg __VA_OPT__(,) __VA_ARGS__)); \
+        } \
+    } while (0);
 #else
 #define TC_ASSERT(condition) ((void)0)
 #define TC_ASSERT_MSG(condition,msg) ((void)0)

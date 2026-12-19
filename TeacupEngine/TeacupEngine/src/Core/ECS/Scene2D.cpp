@@ -7,8 +7,7 @@
 namespace Teacup
 {
     Scene2D::Scene2D()
-        : m_Camera(-8.0f, 8.0f, -4.5f, 4.5f)
-        , m_Commands(m_World)
+        :m_Commands(m_World)
     {
         m_Commands.Spawn(
             TransformComponent{{0.0f, 0.0f}, 0.0f, {1.0f, 1.0f}},
@@ -17,6 +16,10 @@ namespace Teacup
         m_Commands.Spawn(
             TransformComponent{{1.5f, 0.0f}, 0.0f, {1.0f, 1.0f}},
             QuadRendererComponent{{1.0f, 1.0f}, {0.2f, 0.4f, 1.0f, 1.0f}});
+
+        m_MainCamera= m_Commands.Spawn(
+            TransformComponent{{1.5f, 0.0f}, 0.0f, {1.0f, 1.0f}},
+            CameraComponent{-8.0f, 8.0f, -4.5f, 4.5f});
 
         m_Commands.Flush();
     }

@@ -14,7 +14,7 @@ namespace Teacup
     Scene2D& scene,
     VkCommandBuffer commandBuffer)
     {
-        Renderer2D::BeginScene(scene.GetCamera());
+        Renderer2D::BeginScene(scene.GetMainCamera().projection);
 
         ECSQueryer queryer(scene.GetWorld());
 

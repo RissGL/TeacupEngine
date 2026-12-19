@@ -142,6 +142,38 @@ namespace Teacup
             return entityIt->second.find(index) != entityIt->second.end();
         }
 
+        template<typename T>
+        std::decay_t<T>* TryGet(Entity entity)
+        {
+            using ComponentT = std::decay_t<T>;
+
+            auto entityIt = world.entities.find(entity);
+            if (entityIt == world.entities.end())
+                return nullptr;
+
+            const ComponentID index =
+                IndexGetter<Component>::Get<ComponentT>();
+
+            auto componentIt = entityIt->second.find(index);
+            if (componentIt == entityIt->second.end())
+                return nullptr;
+
+            return static_cast<ComponentT*>(componentIt->second);
+        }
+
+        template<typename T>
+        std::decay_t<T>& Get(Entity entity)
+        {
+            auto component=TryGet<T>(entity);
+
+            if (component == nullptr)
+            {
+                TC_ASSERT_MSG(true, "Component does not exist");
+                throw std::runtime_error("Component does not exist");
+            }
+            return *component;
+        }
+
     private:
         ECSWorld& world;
     };
