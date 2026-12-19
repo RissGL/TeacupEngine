@@ -14,11 +14,12 @@ namespace Teacup
     Scene2D& scene,
     VkCommandBuffer commandBuffer)
     {
-        Renderer2D::BeginScene(scene.GetMainCamera().projection);
+        Renderer2D::BeginScene(
+            scene.GetMainCamera().viewProjection);
 
-        ECSQueryer queryer(scene.GetWorld());
-
-        queryer.Query<TransformComponent, QuadRendererComponent>().Each(
+        scene.GetWorld()
+            .View<TransformComponent, QuadRendererComponent>()
+            .Each(
             [](Entity, TransformComponent& transform, QuadRendererComponent& renderer)
             {
                 Renderer2D::DrawQuad(

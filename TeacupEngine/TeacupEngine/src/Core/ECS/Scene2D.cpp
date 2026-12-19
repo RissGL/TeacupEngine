@@ -3,40 +3,52 @@
 //
 
 #include "Scene2D.h"
+#include "Core/Camera/CameraSystem.h"
 
 namespace Teacup
 {
     Scene2D::Scene2D()
-        :m_Commands(m_World)
     {
-        m_Commands.Spawn(
-            TransformComponent{{0.0f, 0.0f}, 0.0f, {1.0f, 1.0f}},
+        Entity quad0 = m_World.Create();
+
+        m_World.EmplaceComponent<TransformComponent>(
+            quad0,
+            TransformComponent{{0.0f, 0.0f}, 0.0f, {1.0f, 1.0f}});
+
+        m_World.EmplaceComponent<QuadRendererComponent>(
+            quad0,
             QuadRendererComponent{{1.0f, 1.0f}, {1.0f, 0.2f, 0.2f, 1.0f}});
 
-        m_Commands.Spawn(
-            TransformComponent{{1.5f, 0.0f}, 0.0f, {1.0f, 1.0f}},
+        Entity quad1 = m_World.Create();
+
+        m_World.EmplaceComponent<TransformComponent>(
+            quad1,
+            TransformComponent{{1.5f, 0.0f}, 0.0f, {1.0f, 1.0f}});
+
+        m_World.EmplaceComponent<QuadRendererComponent>(
+            quad1,
             QuadRendererComponent{{1.0f, 1.0f}, {0.2f, 0.4f, 1.0f, 1.0f}});
 
-        m_MainCamera= m_Commands.Spawn(
-            TransformComponent{{1.5f, 0.0f}, 0.0f, {1.0f, 1.0f}},
+        m_MainCamera = m_World.Create();
+
+        m_World.EmplaceComponent<TransformComponent>(
+            m_MainCamera,
+            TransformComponent{{1.5f, 0.0f}, 0.0f, {1.0f, 1.0f}});
+
+        m_World.EmplaceComponent<CameraComponent>(
+            m_MainCamera,
             CameraComponent{-8.0f, 8.0f, -4.5f, 4.5f});
 
-        m_Commands.Flush();
-    }
-
-    Scene2D::~Scene2D()
-    {
-        m_Commands.Clear();
+        Teacup::UpdateCamera(m_World);
     }
 
     void Scene2D::Update(float deltaTime)
     {
-        m_World.UpdateSystems(deltaTime, m_Commands);
-        m_Commands.Flush();
+        (void)deltaTime;
     }
 
-    void Scene2D::FlushCommands()
+    void Scene2D::UpdateCamera()
     {
-        m_Commands.Flush();
+        Teacup::UpdateCamera(m_World);
     }
 } // Teacup

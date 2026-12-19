@@ -6,7 +6,6 @@
 
 #include "imgui.h"
 #include "imgui_internal.h"
-#include "Core/Camera/OrthographicCamera.h"
 #include "Core/ECS/Scene2D.h"
 #include "Theme/EditorStyle.h"
 
@@ -206,16 +205,23 @@ namespace Teacup
     void EditorLayer::DrawHierarchy()
     {
         ECSWorld& world = m_Scene.GetWorld();
-        ECSCommands& commands = m_Scene.GetCommands();
         ECSQueryer queryer(world);
 
         ImGui::Begin("Hierarchy");
 
         if (ImGui::Button("Add Quad"))
         {
-            commands.Spawn(
-                TransformComponent{{0.0f, 0.0f}, 0.0f, {1.0f, 1.0f}},
-                QuadRendererComponent{{1.0f, 1.0f}, {0.8f, 0.8f, 0.8f, 1.0f}});
+            Entity entity = world.Create();
+
+            world.EmplaceComponent<TransformComponent>(
+                entity,
+                TransformComponent{{0.0f, 0.0f}, 0.0f, {1.0f, 1.0f}});
+
+            world.EmplaceComponent<QuadRendererComponent>(
+                entity,
+                QuadRendererComponent{
+                    {1.0f, 1.0f},
+                    {0.8f, 0.8f, 0.8f, 1.0f}});
         }
 
         ImGui::Separator();
@@ -244,7 +250,6 @@ namespace Teacup
     void EditorLayer::DrawInspector()
     {
         ECSWorld& world = m_Scene.GetWorld();
-        ECSCommands& commands = m_Scene.GetCommands();
         ECSQueryer queryer(world);
 
         ImGui::Begin("Inspector");
@@ -316,41 +321,31 @@ namespace Teacup
             }
         }
 
+        if (queryer.Has<CameraComponent>(m_Selected))
+        {
+            if (ImGui::CollapsingHeader(
+                    "Camera",
+                    ImGuiTreeNodeFlags_DefaultOpen))
+            {
+                queryer.Query<CameraComponent>().Each(
+                    [this](Entity entity, CameraComponent& camera_component)
+                    {
+                        if (entity != m_Selected)
+                            return;
+                    });
+            }
+        }
+
+
         ImGui::Separator();
 
         if (ImGui::Button("Delete Entity"))
         {
-            commands.Destroy(m_Selected);
+            world.Destroy(m_Selected);
             m_Selected = {};
         }
 
         ImGui::End();
     }
 
-    /*void EditorLayer::DrawCamera()
-    {
-        ImGui::Begin("Camera");
-
-        OrthographicCamera& camera = m_Scene.GetMainCamera();
-
-        glm::vec3 position = camera.GetPosition();
-        if (ImGui::DragFloat3(
-                "Position",
-                &position.x,
-                0.1f))
-        {
-            camera.SetPosition(position);
-        }
-
-        float rotation = camera.GetRotation();
-        if (ImGui::DragFloat(
-                "Rotation",
-                &rotation,
-                0.5f))
-        {
-            camera.SetRotation(rotation);
-        }
-
-        ImGui::End();
-    }*/
 } // Teacup

@@ -19,14 +19,14 @@ namespace Teacup
 	};
 }
 
-#define TC_CORE_TRACE(...) ::Teacup::Log::GetCoreLogger()->trace(__VA_ARGS__)
-#define TC_CORE_INFO(...) ::Teacup::Log::GetCoreLogger()->info(__VA_ARGS__)
-#define TC_CORE_WARN(...) ::Teacup::Log::GetCoreLogger()->warn(__VA_ARGS__)
-#define TC_CORE_ERROR(...) ::Teacup::Log::GetCoreLogger()->error(__VA_ARGS__)
-#define TC_CORE_FATAL(...) ::Teacup::Log::GetCoreLogger()->critical(__VA_ARGS__)
+#define TC_CORE_TRACE(...) ::Teacup::Log::GetCoreLogger()->trace(__VA_ARGS__);
+#define TC_CORE_INFO(...) ::Teacup::Log::GetCoreLogger()->info(__VA_ARGS__);
+#define TC_CORE_WARN(...) ::Teacup::Log::GetCoreLogger()->warn(__VA_ARGS__);
+#define TC_CORE_ERROR(...) ::Teacup::Log::GetCoreLogger()->error(__VA_ARGS__);
+#define TC_CORE_FATAL(...) ::Teacup::Log::GetCoreLogger()->critical(__VA_ARGS__);
 
-#define TC_TRACE(...) ::Teacup::Log::GetClientLogger()->trace(__VA_ARGS__)
-#define TC_INFO(...) ::Teacup::Log::GetClientLogger()->info(__VA_ARGS__)
-#define TC_WARN(...) ::Teacup::Log::GetClientLogger()->warn(__VA_ARGS__)
-#define TC_ERROR(...) ::Teacup::Log::GetClientLogger()->error(__VA_ARGS__)
-#define TC_FATAL(...) ::Teacup::Log::GetClientLogger()->critical(__VA_ARGS__)
+#define TC_TRACE(...) ::Teacup::Log::GetClientLogger()->trace(__VA_ARGS__);
+#define TC_INFO(...) ::Teacup::Log::GetClientLogger()->info(__VA_ARGS__);
+#define TC_WARN(...) ::Teacup::Log::GetClientLogger()->warn(__VA_ARGS__);
+#define TC_ERROR(...) ::Teacup::Log::GetClientLogger()->error(__VA_ARGS__);
+#define TC_FATAL(...) ::Teacup::Log::GetClientLogger()->critical(__VA_ARGS__);

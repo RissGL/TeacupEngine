@@ -104,8 +104,7 @@ add_library(TeacupEngine SHARED ${ENGINE_SOURCES}
         TeacupEngine/src/Core/Renderer/Renderer2D.cpp
         TeacupEngine/src/Core/Renderer/Renderer2D.h
         TeacupEngine/src/Core/Camera/Camera.h
-        TeacupEngine/src/Core/Camera/OrthographicCamera.cpp
-        TeacupEngine/src/Core/Camera/OrthographicCamera.h
+        TeacupEngine/src/Core/Camera/CameraSystem.h
         TeacupEngine/src/Platform/Vulkan/VulkanTexture2D.cpp
         TeacupEngine/src/Platform/Vulkan/VulkanTexture2D.h
         TeacupEngine/src/Core/ECS/Scene2D.cpp
@@ -116,7 +115,9 @@ add_library(TeacupEngine SHARED ${ENGINE_SOURCES}
         TeacupEngine/src/Core/ECS/ECS/ECSWorld.h
         TeacupEngine/src/Core/ECS/ECS/ECSCommands.h
         TeacupEngine/src/Core/ECS/ECS/ECSResources.h
-        TeacupEngine/src/Core/ECS/ECS/ECSQueryer.h)
+        TeacupEngine/src/Core/ECS/ECS/ECSQueryer.h
+        TeacupEngine/src/Platform/Vulkan/Buffer/VulkanGBuffer.cpp
+        TeacupEngine/src/Platform/Vulkan/Buffer/VulkanGBuffer.h)
 
 target_include_directories(TeacupEngine
     PUBLIC

@@ -18,7 +18,6 @@ namespace Teacup
 {
     class VulkanTexture2D;
     class VulkanDevice;
-    class OrthographicCamera;
 
     struct Renderer2DConfig
     {

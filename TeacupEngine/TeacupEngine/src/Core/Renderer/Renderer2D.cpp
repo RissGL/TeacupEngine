@@ -1,6 +1,5 @@
 #include "Renderer2D.h"
 
-#include "Core/Camera/OrthographicCamera.h"
 #include "Platform/Vulkan/Base/VulkanDevice.h"
 #include "Platform/Vulkan/Buffer/VulkanBuffer.h"
 

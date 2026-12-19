@@ -4,7 +4,6 @@
 
 #ifndef TEACUPENGINE_SCENE2D_H
 #define TEACUPENGINE_SCENE2D_H
-#include "Core/Camera/OrthographicCamera.h"
 #include "Core/ECS/ECSPch.h"
 
 namespace Teacup
@@ -13,25 +12,31 @@ namespace Teacup
     {
     public:
         Scene2D();
-        ~Scene2D();
+        ~Scene2D() = default;
 
         CameraComponent& GetMainCamera()
         {
-            ECSQueryer query(m_World);
-            auto camera = query.Get<CameraComponent>(m_MainCamera);
-            return camera;
+            return m_World.Get<CameraComponent>(m_MainCamera);
+        }
+
+        TransformComponent& GetMainCameraTransform()
+        {
+            return m_World.Get<TransformComponent>(m_MainCamera);
+        }
+
+        Entity GetMainCameraEntity() const
+        {
+            return m_MainCamera;
         }
 
         ECSWorld& GetWorld() { return m_World; }
-        ECSCommands& GetCommands() { return m_Commands; }
 
         void Update(float deltaTime);
-        void FlushCommands();
+        void UpdateCamera();
 
     private:
-        Entity m_MainCamera;
         ECSWorld m_World;
-        ECSCommands m_Commands;
+        Entity m_MainCamera;
     };
 
 } // Teacup

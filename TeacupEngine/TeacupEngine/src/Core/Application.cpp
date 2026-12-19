@@ -14,11 +14,11 @@
 #include "Platform/Vulkan/VulkanRenderTarget.h"
 #include "Platform/Vulkan/VulkanFrameContext.h"
 #include "UI/Imgui/ImGuiLayer.h"
-#include "Core/Camera/OrthographicCamera.h"
 #include "Core/Renderer/Renderer2D.h"
 #include "Renderer/SceneRenderer2D.h"
 #include "ECS/ECSPch.h"
 #include "ECS/Scene2D.h"
+#include "Platform/Vulkan/VulkanFullscreenPass.h"
 
 
 namespace Teacup
@@ -55,8 +55,6 @@ namespace Teacup
 
         m_Render = CreateUniPtr<VulkanRender>(*m_VulkanDevice, extent);
         m_Render->Init();
-
-        OrthographicCamera camera(-8.0f, 8.0f, -4.5f, 4.5f);
 
         const VkExtent2D renderExtent = m_Render->GetExtent();
 
@@ -96,6 +94,10 @@ namespace Teacup
                 m_ImGuiLayer->AddTexture(
                     target->GetImageView()));
         }
+        m_FullscreenPass = CreateUniPtr<VulkanFullscreenPass>(
+            *m_VulkanDevice,
+            m_Render->GetRenderPass(),
+            m_Render->GetExtent());
 
         m_EditorLayer = new EditorLayer(*m_Scene);
         PushLayer(m_EditorLayer);
@@ -163,6 +165,10 @@ namespace Teacup
                                 renderExtent.height);
                         }
 
+                        m_FullscreenPass->OnResize(renderExtent);
+                        m_FullscreenPass->OnRenderPassRecreated(
+                            m_Render->GetRenderPass());
+
                         if (m_ImGuiLayer)
                         {
                             for (const auto& target : m_SceneTargets)
@@ -192,7 +198,7 @@ namespace Teacup
                 m_LayerStack->OnImGuiRender(dt);
                 m_ImGuiLayer->EndFrame();
 
-                m_Scene->FlushCommands();
+                m_Scene->UpdateCamera();
 
                 VulkanRenderTarget& sceneTarget =
                     *m_SceneTargets[frameIndex];
@@ -212,6 +218,14 @@ namespace Teacup
                 sceneTarget.TransitionToShaderRead(commandBuffer);
 
                 m_Render->BeginSwapChainPass();
+
+                m_FullscreenPass->SetSource(
+                    sceneTarget,
+                    frameIndex);
+                m_FullscreenPass->Render(
+                    commandBuffer,
+                    m_Render->GetExtent(),
+                    frameIndex);
 
                 m_Render->EndFrame();
             }
@@ -269,6 +283,8 @@ namespace Teacup
         m_SceneTextureIDs.clear();
 
         Renderer2D::Shutdown();
+        m_FullscreenPass.reset();
+        m_SceneTargets.clear();
         m_SceneTargets.clear();
 
         m_LayerStack.reset();

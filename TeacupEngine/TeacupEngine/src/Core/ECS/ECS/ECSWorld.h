@@ -8,7 +8,6 @@
 #include "Tcpch.h"
 #include "SparseSet.h"
 #include "ECSEventBus.h"
-#include "ECSSystem.h"
 #include <unordered_map>
 
 namespace Teacup
@@ -79,7 +78,7 @@ namespace Teacup
         template<typename... Components>
         friend class Queryer;
 
-        template<typename T, typename... Args>
+        /*template<typename T, typename... Args>
         T& AddSystem(Args&&... args)
         {
             static_assert(
@@ -107,7 +106,7 @@ namespace Teacup
                 (*it)->OnShutdown(*this);
 
             systems.clear();
-        }
+        }*/
 
         ECSEventBus& Events()
         {
@@ -126,6 +125,129 @@ namespace Teacup
             return IsEntityHandleValid(entity) &&
                    entities.find(entity) != entities.end();
         }
+
+        Entity Create()
+        {
+            Entity entity = AllocateEntity();
+            entities.try_emplace(entity);
+            return entity;
+        }
+
+        void Destroy(Entity entity)
+        {
+            DestroyImmediate(entity);
+        }
+
+
+        template<typename T, typename... Args>
+        T &EmplaceComponent(Entity entity, Args &&... args)
+        {
+            using ComponentT = std::decay_t<T>;
+
+            ComponentT component(std::forward<Args>(args)...);
+
+            AddComponentImmediate(entity, std::move(component));
+
+            return Get<ComponentT>(entity);
+        }
+
+        template<typename T>
+        void RemoveComponent(Entity entity)
+        {
+            using ComponentT = std::decay_t<T>;
+
+            auto ent=entities.find(entity);
+            if (ent==entities.end())
+            {
+                TC_CORE_INFO(
+                    "Can't find Entity when removing component {0}",
+                    entity.Index);
+                return;
+            }
+
+            const ComponentID index =
+                    IndexGetter<Component>::Get<ComponentT>();
+            auto componentIt=ent->second.find(index);
+            if (componentIt==ent->second.end())
+                return;
+
+            const ComponentID id = index;
+            void* component = componentIt->second;
+            ent->second.erase(componentIt);
+
+            auto& componentInfo = componentMap[id];
+            componentInfo.pool.Destroy(component);
+            componentInfo.RemoveEntity(entity);
+
+        }
+
+        template<typename T>
+        T *TryGet(Entity entity)
+        {
+            using ComponentT = std::decay_t<T>;
+
+            auto entityIt = entities.find(entity);
+            if (entityIt == entities.end())
+                return nullptr;
+
+            const ComponentID index =
+                IndexGetter<Component>::Get<ComponentT>();
+
+            auto componentIt = entityIt->second.find(index);
+            if (componentIt == entityIt->second.end())
+                return nullptr;
+
+            return static_cast<ComponentT*>(componentIt->second);
+        }
+
+        template<typename T>
+        T &Get(Entity entity)
+        {
+            auto* component = TryGet<T>(entity);
+
+            if (component == nullptr)
+            {
+                TC_ASSERT_MSG(true, "Component does not exist");
+                throw std::runtime_error("Component does not exist");
+            }
+
+            return *component;
+        }
+
+        template<typename T>
+        bool Has(Entity entity) const
+        {
+            using ComponentT = std::decay_t<T>;
+
+            auto entityIt =entities.find(entity);
+            if (entityIt ==entities.end())
+                return false;
+
+            const ComponentID index =
+                IndexGetter<Component>::Get<ComponentT>();
+
+            return entityIt->second.find(index) != entityIt->second.end();
+        }
+
+        template<typename... Ts>
+        bool AllOf(Entity entity) const
+        {
+            return (Has<Ts>(entity) && ...);
+        }
+
+        template<typename... Ts>
+        bool AnyOf(Entity entity) const
+        {
+            return (Has<Ts>(entity) || ...);
+        }
+
+        template<typename... Ts>
+        Queryer<Ts...> View()
+        {
+            return Queryer<Ts...>(*this);
+        }
+
+
     private:
         struct Pool final
         {
@@ -319,13 +441,13 @@ namespace Teacup
 
         std::unordered_map<ComponentID, ResourcesInfo> resources;
 
-        std::vector<UniPtr<ECSSystem>> systems;
+        //std::vector<UniPtr<ECSSystem>> systems;
         ECSEventBus events;
     };
 
     inline ECSWorld::~ECSWorld()
     {
-        ShutdownSystems();
+        //ShutdownSystems();
 
         for (auto& [id, info] : componentMap)
         {
