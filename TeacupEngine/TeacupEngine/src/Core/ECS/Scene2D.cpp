@@ -29,6 +29,24 @@ namespace Teacup
             quad1,
             QuadRendererComponent{{1.0f, 1.0f}, {0.2f, 0.4f, 1.0f, 1.0f}});
 
+        Entity wall = m_World.Create();
+
+        m_World.EmplaceComponent<TransformComponent>(
+            wall,
+            TransformComponent{{2.5f, 0.0f}, 0.0f, {1.0f, 1.0f}});
+
+        m_World.EmplaceComponent<QuadRendererComponent>(
+            wall,
+            QuadRendererComponent{
+                {0.25f, 2.0f},
+                {0.35f, 0.35f, 0.35f, 1.0f}});
+
+        m_World.EmplaceComponent<OccluderComponent>(
+            wall,
+            OccluderComponent{
+                {0.125f, 1.0f},
+                true});
+
         m_MainCamera = m_World.Create();
 
         m_World.EmplaceComponent<TransformComponent>(

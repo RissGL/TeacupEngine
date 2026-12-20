@@ -148,9 +148,9 @@ namespace Teacup
 
     void VulkanDirectCompositePass::CreateDescriptorSetLayout()
     {
-        std::array<VkDescriptorSetLayoutBinding, 2> bindings{};
+        std::array<VkDescriptorSetLayoutBinding, 3> bindings{};
 
-        for (uint32_t i = 0; i < 2; ++i)
+        for (uint32_t i = 0; i < 3; ++i)
         {
             bindings[i].binding = i;
             bindings[i].descriptorType =
@@ -186,7 +186,7 @@ namespace Teacup
         VkDescriptorPoolSize poolSize{};
         poolSize.type =
             VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-        poolSize.descriptorCount = frameCount * 2;
+        poolSize.descriptorCount = frameCount * 3;
 
         VkDescriptorPoolCreateInfo poolInfo{};
         poolInfo.sType =
@@ -413,6 +413,8 @@ namespace Teacup
         VkSampler albedoSampler,
         VkImageView directView,
         VkSampler directSampler,
+        VkImageView indirectView,
+        VkSampler indirectSampler,
         uint32_t frameIndex)
     {
         if (frameIndex >= m_DescriptorSets.size())
@@ -430,7 +432,13 @@ namespace Teacup
         directInfo.imageView = directView;
         directInfo.sampler = directSampler;
 
-        std::array<VkWriteDescriptorSet, 2> writes{};
+        VkDescriptorImageInfo indirectInfo{};
+        indirectInfo.imageLayout =
+            VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        indirectInfo.imageView = indirectView;
+        indirectInfo.sampler = indirectSampler;
+
+        std::array<VkWriteDescriptorSet, 3> writes{};
 
         writes[0].sType =
             VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
@@ -449,6 +457,15 @@ namespace Teacup
         writes[1].descriptorType =
             VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
         writes[1].pImageInfo = &directInfo;
+
+        writes[2].sType =
+            VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+        writes[2].dstSet = m_DescriptorSets[frameIndex];
+        writes[2].dstBinding = 2;
+        writes[2].descriptorCount = 1;
+        writes[2].descriptorType =
+            VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+        writes[2].pImageInfo = &indirectInfo;
 
         vkUpdateDescriptorSets(
             m_Device.GetVulkanDevice(),

@@ -18,6 +18,7 @@ namespace Teacup
     class VulkanFullscreenPass;
     class VulkanDirectProbePass;
     class VulkanDirectCompositePass;
+    class VulkanGIProbePass;
 
     struct RenderPipeline2DConfig
     {
@@ -67,6 +68,8 @@ namespace Teacup
         std::vector<UniPtr<VulkanBuffer>> m_OccluderBuffers;
         std::vector<UniPtr<VulkanRenderTarget>> m_DirectProbeTargets;
         UniPtr<VulkanDirectProbePass> m_DirectProbePass;
+        std::vector<UniPtr<VulkanRenderTarget>> m_GIProbeTargets;
+        UniPtr<VulkanGIProbePass> m_GIProbePass;
         std::vector<UniPtr<VulkanRenderTarget>> m_LitTargets;
         UniPtr<VulkanDirectCompositePass> m_DirectCompositePass;
         VkExtent2D m_ProbeExtent{};

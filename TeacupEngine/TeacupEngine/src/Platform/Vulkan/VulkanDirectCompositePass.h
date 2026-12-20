@@ -1,4 +1,4 @@
-#pragma once
+ #pragma once
 
 #include "Base/VulkanDevice.h"
 
@@ -27,6 +27,8 @@ namespace Teacup
             VkSampler albedoSampler,
             VkImageView directView,
             VkSampler directSampler,
+            VkImageView indirectView,
+            VkSampler indirectSampler,
             uint32_t frameIndex);
 
         void Render(

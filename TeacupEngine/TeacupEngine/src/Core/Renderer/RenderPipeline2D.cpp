@@ -15,6 +15,7 @@
 #include "Platform/Vulkan/VulkanRenderTarget.h"
 #include "Platform/Vulkan/VulkanDirectProbePass.h"
 #include "Platform/Vulkan/VulkanDirectCompositePass.h"
+#include "Platform/Vulkan/VulkanGIProbePass.h"
 
 #include <algorithm>
 #include <array>
@@ -83,6 +84,13 @@ namespace Teacup
                     m_ProbeExtent.height,
                     VK_FORMAT_R16G16B16A16_SFLOAT));
 
+            m_GIProbeTargets.push_back(
+                CreateUniPtr<VulkanRenderTarget>(
+                    *m_Device,
+                    m_ProbeExtent.width,
+                    m_ProbeExtent.height,
+                    VK_FORMAT_R16G16B16A16_SFLOAT));
+
             m_LightBuffers.push_back(
                 CreateUniPtr<VulkanBuffer>(
                     *m_Device,
@@ -110,6 +118,11 @@ namespace Teacup
             m_DirectProbeTargets[0]->GetRenderPass(),
             m_ProbeExtent);
 
+        m_GIProbePass = CreateUniPtr<VulkanGIProbePass>(
+            *m_Device,
+            m_GIProbeTargets[0]->GetRenderPass(),
+            m_ProbeExtent);
+
         m_DirectCompositePass = CreateUniPtr<VulkanDirectCompositePass>(
             *m_Device,
             m_LitTargets[0]->GetRenderPass(),
@@ -124,10 +137,12 @@ namespace Teacup
     void RenderPipeline2D::Shutdown()
     {
         m_DirectCompositePass.reset();
+        m_GIProbePass.reset();
         m_DirectProbePass.reset();
         m_CompositePass.reset();
 
         m_LitTargets.clear();
+        m_GIProbeTargets.clear();
         m_DirectProbeTargets.clear();
         m_LightBuffers.clear();
         m_OccluderBuffers.clear();
@@ -153,7 +168,11 @@ namespace Teacup
         for (auto& target : m_DirectProbeTargets)
             target->Resize(m_ProbeExtent.width, m_ProbeExtent.height);
 
+        for (auto& target : m_GIProbeTargets)
+            target->Resize(m_ProbeExtent.width, m_ProbeExtent.height);
+
         m_DirectProbePass->OnResize(m_ProbeExtent);
+        m_GIProbePass->OnResize(m_ProbeExtent);
         m_DirectCompositePass->OnResize(extent);
         m_CompositePass->OnResize(extent);
         Renderer2D::OnResize(extent);
@@ -276,6 +295,33 @@ namespace Teacup
         probeTarget.EndPass(commandBuffer);
         probeTarget.TransitionToShaderRead(commandBuffer);
 
+        VulkanRenderTarget& giTarget =
+            *m_GIProbeTargets[frameIndex];
+
+        VkClearValue giClear{};
+        giClear.color = {0.0f, 0.0f, 0.0f, 1.0f};
+
+        giTarget.BeginPass(commandBuffer, giClear);
+
+        const CameraComponent& camera =
+            scene.GetMainCamera();
+
+        m_GIProbePass->SetSource(
+            probeTarget.GetImageView(),
+            probeTarget.GetSampler(),
+            m_OccluderBuffers[frameIndex]->GetBuffer(),
+            static_cast<uint32_t>(occluders.size()),
+            glm::inverse(camera.viewProjection),
+            frameIndex);
+
+        m_GIProbePass->Render(
+            commandBuffer,
+            m_ProbeExtent,
+            frameIndex);
+
+        giTarget.EndPass(commandBuffer);
+        giTarget.TransitionToShaderRead(commandBuffer);
+
         VulkanRenderTarget& litTarget =
             *m_LitTargets[frameIndex];
 
@@ -289,6 +335,8 @@ namespace Teacup
             gbuffer.GetSampler(),
             probeTarget.GetImageView(),
             probeTarget.GetSampler(),
+            giTarget.GetImageView(),
+            giTarget.GetSampler(),
             frameIndex);
 
         m_DirectCompositePass->Render(

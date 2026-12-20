@@ -69,4 +69,34 @@ bool RayMarchOccluded(
     return false;
 }
 
+bool RayMarchHit(
+    vec2 origin,
+    vec2 direction,
+    float maxDistance,
+    int occluderCount,
+    out vec2 hitPosition)
+{
+    float t = 0.0f;
+
+    for (int i = 0; i < 64; ++i)
+    {
+        vec2 p = origin + direction * t;
+        float d = SceneSDF(p, occluderCount);
+
+        if (d < 0.001)
+        {
+            hitPosition = p;
+            return true;
+        }
+
+        t += max(d, 0.01);
+
+        if (t > maxDistance)
+            break;
+    }
+
+    hitPosition = vec2(0.0, 0.0);
+    return false;
+}
+
 #endif

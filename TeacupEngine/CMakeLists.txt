@@ -119,7 +119,9 @@ add_library(TeacupEngine SHARED ${ENGINE_SOURCES}
         TeacupEngine/src/Platform/Vulkan/VulkanGBuffer.cpp
         TeacupEngine/src/Platform/Vulkan/VulkanGBuffer.h
         TeacupEngine/src/Core/Renderer/RenderPipeline2D.cpp
-        TeacupEngine/src/Core/Renderer/RenderPipeline2D.h)
+        TeacupEngine/src/Core/Renderer/RenderPipeline2D.h
+        TeacupEngine/src/Platform/Vulkan/VulkanGIProbePass.cpp
+        TeacupEngine/src/Platform/Vulkan/VulkanGIProbePass.h)
 
 target_include_directories(TeacupEngine
     PUBLIC
