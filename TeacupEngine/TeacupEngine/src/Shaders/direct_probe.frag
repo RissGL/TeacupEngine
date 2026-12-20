@@ -47,13 +47,10 @@ void main()
         if (distanceToLight > radius)
             continue;
 
-        if (RayMarchOccluded(
-                worldPos,
-                lightPos,
-                pc.OccluderCount))
-        {
-            continue;
-        }
+        float shadow = RayMarchShadow(
+            worldPos,
+            lightPos,
+            pc.OccluderCount);
 
         float attenuation =
             1.0 - smoothstep(
@@ -64,7 +61,8 @@ void main()
         result +=
             lights[i].ColorIntensity.rgb *
             lights[i].ColorIntensity.w *
-            attenuation;
+            attenuation *
+            shadow;
     }
 
     outColor = vec4(result, 1.0);

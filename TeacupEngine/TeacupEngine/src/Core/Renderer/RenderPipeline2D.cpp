@@ -39,7 +39,7 @@ namespace Teacup
             glm::vec4 CenterHalfSize;
         };
 
-        VkExtent2D MakeProbeExtent(VkExtent2D extent)
+        VkExtent2D MakeGIProbeExtent(VkExtent2D extent)
         {
             return {
                 std::max(1u, (extent.width + 7u) / 8u),
@@ -59,7 +59,8 @@ namespace Teacup
         m_Device = config.Device;
         m_SwapChainRenderPass = config.SwapChainRenderPass;
         m_Extent = config.Extent;
-        m_ProbeExtent = MakeProbeExtent(m_Extent);
+        m_DirectProbeExtent = m_Extent;
+        m_GIProbeExtent = MakeGIProbeExtent(m_Extent);
 
         for (uint32_t i = 0;
              i < VulkanFrameContext::MAX_FRAMES_IN_FLIGHT;
@@ -80,15 +81,15 @@ namespace Teacup
             m_DirectProbeTargets.push_back(
                 CreateUniPtr<VulkanRenderTarget>(
                     *m_Device,
-                    m_ProbeExtent.width,
-                    m_ProbeExtent.height,
+                    m_DirectProbeExtent.width,
+                    m_DirectProbeExtent.height,
                     VK_FORMAT_R16G16B16A16_SFLOAT));
 
             m_GIProbeTargets.push_back(
                 CreateUniPtr<VulkanRenderTarget>(
                     *m_Device,
-                    m_ProbeExtent.width,
-                    m_ProbeExtent.height,
+                    m_GIProbeExtent.width,
+                    m_GIProbeExtent.height,
                     VK_FORMAT_R16G16B16A16_SFLOAT));
 
             m_LightBuffers.push_back(
@@ -116,12 +117,12 @@ namespace Teacup
         m_DirectProbePass = CreateUniPtr<VulkanDirectProbePass>(
             *m_Device,
             m_DirectProbeTargets[0]->GetRenderPass(),
-            m_ProbeExtent);
+            m_DirectProbeExtent);
 
         m_GIProbePass = CreateUniPtr<VulkanGIProbePass>(
             *m_Device,
             m_GIProbeTargets[0]->GetRenderPass(),
-            m_ProbeExtent);
+            m_GIProbeExtent);
 
         m_DirectCompositePass = CreateUniPtr<VulkanDirectCompositePass>(
             *m_Device,
@@ -157,7 +158,8 @@ namespace Teacup
             return;
 
         m_Extent = extent;
-        m_ProbeExtent = MakeProbeExtent(extent);
+        m_DirectProbeExtent = extent;
+        m_GIProbeExtent = MakeGIProbeExtent(extent);
 
         for (auto& gbuffer : m_GBuffers)
             gbuffer->Resize(extent.width, extent.height);
@@ -166,13 +168,17 @@ namespace Teacup
             target->Resize(extent.width, extent.height);
 
         for (auto& target : m_DirectProbeTargets)
-            target->Resize(m_ProbeExtent.width, m_ProbeExtent.height);
+            target->Resize(
+                m_DirectProbeExtent.width,
+                m_DirectProbeExtent.height);
 
         for (auto& target : m_GIProbeTargets)
-            target->Resize(m_ProbeExtent.width, m_ProbeExtent.height);
+            target->Resize(
+                m_GIProbeExtent.width,
+                m_GIProbeExtent.height);
 
-        m_DirectProbePass->OnResize(m_ProbeExtent);
-        m_GIProbePass->OnResize(m_ProbeExtent);
+        m_DirectProbePass->OnResize(m_DirectProbeExtent);
+        m_GIProbePass->OnResize(m_GIProbeExtent);
         m_DirectCompositePass->OnResize(extent);
         m_CompositePass->OnResize(extent);
         Renderer2D::OnResize(extent);
@@ -235,8 +241,8 @@ namespace Teacup
                 data.CenterHalfSize = {
                     transform.Position.x,
                     transform.Position.y,
-                    occluder.HalfSize.x,
-                    occluder.HalfSize.y
+                    occluder.HalfSize.x*transform.Scale.x,
+                    occluder.HalfSize.y*transform.Scale.y
                 };
 
                 occluders.push_back(data);
@@ -289,7 +295,7 @@ namespace Teacup
 
         m_DirectProbePass->Render(
             commandBuffer,
-            m_ProbeExtent,
+            m_DirectProbeExtent,
             frameIndex);
 
         probeTarget.EndPass(commandBuffer);
@@ -316,7 +322,7 @@ namespace Teacup
 
         m_GIProbePass->Render(
             commandBuffer,
-            m_ProbeExtent,
+            m_GIProbeExtent,
             frameIndex);
 
         giTarget.EndPass(commandBuffer);

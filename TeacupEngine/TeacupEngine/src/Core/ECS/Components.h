@@ -22,7 +22,7 @@ namespace Teacup
     {
         glm::vec3 Color{1.0f};
         float Intensity = 1.0f;
-        float Radius = 5.0f;
+        float Radius = 3.0f;
         bool Enabled = true;
     };
 

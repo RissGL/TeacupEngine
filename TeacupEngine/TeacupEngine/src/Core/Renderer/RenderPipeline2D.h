@@ -72,7 +72,8 @@ namespace Teacup
         UniPtr<VulkanGIProbePass> m_GIProbePass;
         std::vector<UniPtr<VulkanRenderTarget>> m_LitTargets;
         UniPtr<VulkanDirectCompositePass> m_DirectCompositePass;
-        VkExtent2D m_ProbeExtent{};
+        VkExtent2D m_DirectProbeExtent{};
+        VkExtent2D m_GIProbeExtent{};
     };
 
 

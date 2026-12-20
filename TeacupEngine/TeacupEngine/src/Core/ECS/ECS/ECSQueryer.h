@@ -36,6 +36,7 @@ namespace Teacup
                 const SparseSet<EntityIndex, 32>* candidate = nullptr;
                 bool possible = true;
 
+
                 auto consider = [&]<typename T>()
                 {
                     const ComponentID index =
